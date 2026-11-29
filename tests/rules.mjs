@@ -3986,6 +3986,13 @@ t('E&P pirata: bots 60 rondas', () => {
   ok(placed > 10, 'los bots ponen el pirata: ' + placed);
 });
 
+t('E&P pirata: se retira el dueño', () => {
+  const s = lairsMain();
+  s.explorers.pirate = { owner: 2, hex: Pirate.pirateHexes(s, 2)[0] };
+  ok(act(s, { type: 'retirePlayer', pid: 2 }).ok);
+  eq(s.explorers.pirate, null, 'su barco pirata deja el tablero');
+});
+
 
 console.log(`\n${pass} ok, ${failN} fallos`);
 process.exit(failN ? 1 : 0);
