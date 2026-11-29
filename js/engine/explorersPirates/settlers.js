@@ -12,7 +12,7 @@ export function settlerHome(s, pid) {
   const harbors = harborsOf(s, pid);
   const ship = s.epShips.filter(x => x.owner === pid && x.cargo.length < SHIP_CAPACITY).find(x => harbors.some(v => touches(s, x, v)));
   if (ship) return { ship };
-  const harbor = harbors.find(v => s.explorers.waiting[v] === undefined);
+  const harbor = harbors.find(v => s.explorers.waiting[v] === undefined && !(s.explorers.basins && s.explorers.basins[v])); // not where crews wait
   return harbor !== undefined ? { harbor } : null;
 }
 

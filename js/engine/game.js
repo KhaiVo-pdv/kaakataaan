@@ -12,6 +12,7 @@ import * as EpRules from './explorersPirates/rules.js';
 import * as EpShips from './explorersPirates/ships.js';
 import * as EpSettlers from './explorersPirates/settlers.js';
 import * as EpLairs from './explorersPirates/lairs.js';
+import * as EpCrews from './explorersPirates/crews.js';
 import { TB_SCENARIOS } from './tradersBarbarians/scenarios.js';
 import * as Fish from './tradersBarbarians/fishermen.js';
 import * as Rivers from './tradersBarbarians/rivers.js';
@@ -2491,6 +2492,18 @@ H.build = (s, a) => {
     if (home.ship) home.ship.cargo.push('settler');
     else s.explorers.waiting[home.harbor] = a.pid;
     log(s, msg('👤 @{p} prepara un colono.', { p: a.pid }), a.pid);
+  } else if (a.what === 'epCrew') {
+    // Explorers & Pirates (scenarios with crews): a crew boards a ship at your harbor, or waits in its basin
+    if (!EpScenarios.epFlag(s, 'crews')) fail('Construcción desconocida.');
+    if (!(p.crewsLeft > 0)) fail('No te quedan tripulaciones.');
+    const home = EpCrews.crewHome(s, a.pid);
+    if (!home) fail('No hay sitio: hace falta un barco junto a tu poblado portuario o sitio en el puerto.');
+    if (!canAfford(p.res, EpRules.CREW_COST)) fail('Te faltan recursos.');
+    pay(s, a.pid, EpRules.CREW_COST);
+    p.crewsLeft--;
+    if (home.ship) home.ship.cargo.push('crew');
+    else EpCrews.addToBasin(s, home.harbor);
+    log(s, msg('🪖 @{p} forma una tripulación.', { p: a.pid }), a.pid);
   } else if (a.what === 'harbor') {
     // Explorers & Pirates: a coastal settlement becomes a harbor settlement
     if (!s.explorers) fail('Construcción desconocida.');
@@ -2515,7 +2528,7 @@ H.build = (s, a) => {
     if (s.barbAttack) barbariansLand(s, a.pid);
   } else fail('Construcción desconocida.');
   s.fx.push({ kind: 'build', what: a.what, pid: a.pid, at: a.at });
-  if (a.what !== 'city' && a.what !== 'harbor' && a.what !== 'epShip' && a.what !== 'epSettler') updateLongestRoad(s);
+  if (a.what !== 'city' && a.what !== 'harbor' && a.what !== 'epShip' && a.what !== 'epSettler' && a.what !== 'epCrew') updateLongestRoad(s);
   if (s.two && a.what === 'settlement') earnTokens(s, a.pid, a.at); // Catan for Two: trade tokens
   if (s.two && (a.what === 'road' || a.what === 'settlement')) startNeutralBuild(s, a.pid, a.what); // Catan for Two
 };

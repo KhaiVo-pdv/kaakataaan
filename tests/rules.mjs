@@ -14,6 +14,7 @@ import * as BarbAttack from '../js/engine/tradersBarbarians/barbarianAttack.js';
 import { TB_SCENARIOS } from '../js/engine/tradersBarbarians/scenarios.js';
 import { EP_MAPS, buildEpMap } from '../js/engine/explorersPirates/maps.js';
 import * as EpLairs from '../js/engine/explorersPirates/lairs.js';
+import * as Crews from '../js/engine/explorersPirates/crews.js';
 import { epScenarioId, epFlag, EP_SCENARIOS } from '../js/engine/explorersPirates/scenarios.js';
 import { epPlayersOk } from '../js/engine/expansions.js';
 import * as EpShips from '../js/engine/explorersPirates/ships.js';
@@ -3648,6 +3649,57 @@ t('E&P Guaridas: Tierra viva no mueve las tierras nuevas', () => {
   ok(s.round >= 6 && s.log.some(l => JSON.stringify(l).includes('Tierra viva')), 'hubo Tierra viva');
   eq(snap(), before, 'las tierras nuevas y la guarida no se barajan');
   eq(bd.tiles[T.id].res, 'gold');
+});
+
+// ---------- E&P: crews ----------
+const harborOf = (s, pid = 0) => +Object.keys(s.buildings).find(v => s.buildings[v].owner === pid && s.buildings[v].type === 'harbor');
+const crewGame = () => { const s = lairsMain(); give(s, 0, { ore: 6, sheep: 6 }); return s; };
+const buildCrew = (s, pid = 0) => act(s, { type: 'build', pid, what: 'epCrew' });
+
+t('E&P tripulación: se construye en el barco del puerto', () => {
+  const s = crewGame(), ship = myShip(s), h = harborOf(s), p = s.players[0];
+  ok(buildCrew(s).ok);
+  eq(ship.cargo, ['settler', 'crew']);
+  eq([p.crewsLeft, p.res.ore, p.res.sheep], [8, 5, 5]);
+  ok(buildCrew(s).ok);
+  eq(Crews.basinOf(s, h), ['crew']);
+  ok(buildCrew(s).ok);
+  eq(Crews.basinOf(s, h), ['crew', 'crew']);
+  const r = buildCrew(s);
+  ok(!r.ok && /No hay sitio/.test(r.error), r.error);
+  eq([p.crewsLeft, p.res.ore], [6, 3], 'no se cobra');
+});
+
+t('E&P tripulación: puerto con colono esperando', () => {
+  const s = crewGame(), ship = myShip(s), h = harborOf(s);
+  ship.cargo = ['settler', 'settler'];
+  s.explorers.waiting[h] = 0;
+  eq(Crews.crewHome(s, 0), null);
+  delete s.explorers.waiting[h];
+  Crews.addToBasin(s, h);
+  const home = Settlers.settlerHome(s, 0);
+  ok(!home || home.harbor !== h, 'el colono no espera donde hay tripulación');
+});
+
+t('E&P tripulación: no en Tierra a la vista', () => {
+  const s = epMain();
+  give(s, 0, { ore: 2, sheep: 2 });
+  ok(!buildCrew(s).ok);
+  eq(s.explorers.basins, undefined);
+});
+
+t('E&P tripulación: partida guardada sin basins', () => {
+  const s = crewGame();
+  myShip(s).cargo = ['settler', 'settler'];
+  delete s.explorers.basins;
+  ok(buildCrew(s).ok);
+  eq(Crews.basinOf(s, harborOf(s)), ['crew']);
+});
+
+t('E&P tripulación: sin tripulaciones en reserva', () => {
+  const s = crewGame();
+  s.players[0].crewsLeft = 0;
+  ok(!buildCrew(s).ok);
 });
 
 
