@@ -2885,10 +2885,26 @@ H.epMove = (s, a) => {
 };
 H.epLoad = (s, a) => {
   const ship = epShipOf(s, a);
+  if (a.what === 'crew') {
+    // a crew waiting in the basin of your harbor boards (no movement cost, the ship keeps going)
+    const h = EpScenarios.epFlag(s, 'crews') ? EpCrews.crewLoadable(s, ship) : null;
+    if (h === null) fail('No hay ninguna tripulación que recoger aquí.');
+    EpCrews.takeFromBasin(s, h);
+    ship.cargo.push('crew');
+    return;
+  }
   const v = EpSettlers.loadable(s, ship);
   if (v === null) fail('No hay ningún colono que recoger aquí.');
   delete s.explorers.waiting[v];
   ship.cargo.push('settler');
+};
+H.epUnload = (s, a) => {
+  // a crew leaves the ship for the basin of your harbor it touches (no movement cost)
+  const ship = epShipOf(s, a);
+  const h = EpScenarios.epFlag(s, 'crews') ? EpCrews.crewUnloadable(s, ship) : null;
+  if (h === null) fail('No puedes dejar la tripulación aquí.');
+  ship.cargo.splice(ship.cargo.indexOf('crew'), 1);
+  EpCrews.addToBasin(s, h);
 };
 H.epFound = (s, a) => {
   const ship = epShipOf(s, a);

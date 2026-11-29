@@ -1702,6 +1702,8 @@ export default {
   "No te quedan tripulaciones.": "You have no crews left.",
   "No hay sitio: hace falta un barco junto a tu poblado portuario o sitio en el puerto.": "No room: you need a ship next to your harbor settlement or space in the harbor.",
   "🪖 @{p} forma una tripulación.": "🪖 @{p} forms a crew.",
+  "No hay ninguna tripulación que recoger aquí.": "There's no crew to pick up here.",
+  "No puedes dejar la tripulación aquí.": "You can't drop the crew off here.",
   "Descubre los campos de oro, construye tripulaciones y llévalas en barco para conquistar las guaridas piratas. Se juega a 12 puntos.": "Find the gold fields, build crews and ship them out to capture the pirate lairs. Played to 12 points.",
   "Pesca en los bancos de peces y lleva el pescado al consejo de Catán.": "Fish the shoals and bring the catch to the Council of Catan.",
   "Pescado para Catán": "Fish for Catan",

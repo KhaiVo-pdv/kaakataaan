@@ -3702,6 +3702,75 @@ t('E&P tripulación: sin tripulaciones en reserva', () => {
   ok(!buildCrew(s).ok);
 });
 
+const loadCrew = (s, ship) => act(s, { type: 'epLoad', pid: ship.owner, ship: ship.id, what: 'crew' });
+const unloadCrew = (s, ship) => act(s, { type: 'epUnload', pid: ship.owner, ship: ship.id });
+const crewMove = () => { const s = crewGame(); const h = harborOf(s); Crews.addToBasin(s, h); Crews.addToBasin(s, h); act(s, { type: 'epSail', pid: 0 }); return { s, h, ship: myShip(s) }; };
+
+t('E&P tripulación: cargar y descargar', () => {
+  const { s, h, ship } = crewMove();
+  const mp = EpShips.shipMp(s, ship);
+  ok(loadCrew(s, ship).ok);
+  eq([ship.cargo, Crews.basinOf(s, h).length, EpShips.shipMp(s, ship)], [['settler', 'crew'], 1, mp]);
+  ok(unloadCrew(s, ship).ok);
+  eq([ship.cargo, Crews.basinOf(s, h).length], [['settler'], 2]);
+  ok(loadCrew(s, ship).ok);
+  const r = loadCrew(s, ship);
+  ok(!r.ok && /tripulación/.test(r.error), 'barco lleno: ' + r.error);
+});
+
+t('E&P tripulación: cargar tras moverse o parado', () => {
+  const { s, ship } = crewMove();
+  const home = ship.edge;
+  const step = [...EpShips.reachable(s, ship)].find(([e, c]) => c === 1 && !EpShips.discoveryEdge(s, e))?.[0];
+  if (step !== undefined) { ok(sailTo(s, ship, step).ok); ok(sailTo(s, ship, home).ok); }
+  const mp = EpShips.shipMp(s, ship);
+  ok(loadCrew(s, ship).ok, 'tras moverse');
+  eq(EpShips.shipMp(s, ship), mp);
+  ship.stopped = true;
+  ok(unloadCrew(s, ship).ok, 'parado');
+});
+
+t('E&P tripulación: dos puertos en los extremos', () => {
+  const s = crewGame();
+  const bd = s.board;
+  const E = bd.edges.find(e => e.kind === 'coast' && !s.buildings[e.a] && !s.buildings[e.b] && !s.epShips.some(x => x.edge === e.id) && [e.a, e.b].every(v => bd.vertices[v].adj.every(w => !s.buildings[w] || w === e.a || w === e.b)));
+  const [lo, hi] = [E.a, E.b].sort((x, y) => x - y);
+  s.buildings[lo] = { owner: 0, type: 'harbor' };
+  s.buildings[hi] = { owner: 0, type: 'harbor' };
+  const ship = myShip(s);
+  ship.edge = E.id;
+  ship.cargo = [];
+  Crews.addToBasin(s, hi);
+  act(s, { type: 'epSail', pid: 0 });
+  eq(Crews.crewLoadable(s, ship), hi, 'solo el de arriba tiene tripulación');
+  Crews.addToBasin(s, lo);
+  eq(Crews.crewLoadable(s, ship), lo, 'el vértice menor primero');
+  ok(loadCrew(s, ship).ok);
+  eq(Crews.basinOf(s, lo).length, 0);
+  Crews.addToBasin(s, lo); Crews.addToBasin(s, lo);
+  eq(Crews.crewUnloadable(s, ship), hi, 'el menor está lleno');
+  ok(unloadCrew(s, ship).ok);
+  eq(Crews.basinOf(s, hi).length, 2);
+});
+
+t('E&P tripulación: lejos del puerto', () => {
+  const { s, ship } = crewMove();
+  ship.cargo = ['crew'];
+  const far = s.board.edges.find(e => EpShips.sailable(s.board, e.id) && ![e.a, e.b].some(v => s.buildings[v]));
+  ship.edge = far.id;
+  ok(!loadCrew(s, ship).ok);
+  ok(!unloadCrew(s, ship).ok);
+});
+
+t('E&P tripulación: niebla', () => {
+  const s = lairsMain(c => { c.modes.fog = true; });
+  give(s, 0, { ore: 3, sheep: 3 });
+  ok(buildCrew(s).ok); ok(buildCrew(s).ok);
+  const v = G.viewFor(s, 1);
+  eq(v.explorers.basins, s.explorers.basins);
+  eq(v.epShips.find(x => x.id === myShip(s).id).cargo, myShip(s).cargo);
+});
+
 
 console.log(`\n${pass} ok, ${failN} fallos`);
 process.exit(failN ? 1 : 0);

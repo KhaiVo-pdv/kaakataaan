@@ -1701,6 +1701,8 @@ export default {
   "No te quedan tripulaciones.": "Bạn hết thủy thủ rồi.",
   "No hay sitio: hace falta un barco junto a tu poblado portuario o sitio en el puerto.": "Không còn chỗ: cần một tàu đậu sát nhà cảng của bạn hoặc chỗ trống ở nhà cảng.",
   "🪖 @{p} forma una tripulación.": "🪖 @{p} lập một nhóm thủy thủ.",
+  "No hay ninguna tripulación que recoger aquí.": "Ở đây không có thủy thủ nào để đón.",
+  "No puedes dejar la tripulación aquí.": "Bạn không thể cho thủy thủ xuống ở đây.",
   "Descubre los campos de oro, construye tripulaciones y llévalas en barco para conquistar las guaridas piratas. Se juega a 12 puntos.": "Tìm các mỏ vàng, lập thủy thủ và chở họ bằng tàu đi chiếm hang cướp biển. Chơi tới 12 điểm.",
   "Pesca en los bancos de peces y lleva el pescado al consejo de Catán.": "Đánh cá ở các bãi cá và chở cá về Hội đồng Catan.",
   "Pescado para Catán": "Cá cho Catan",
