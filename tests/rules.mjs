@@ -15,6 +15,7 @@ import { TB_SCENARIOS } from '../js/engine/tradersBarbarians/scenarios.js';
 import { EP_MAPS, buildEpMap } from '../js/engine/explorersPirates/maps.js';
 import * as EpLairs from '../js/engine/explorersPirates/lairs.js';
 import * as Crews from '../js/engine/explorersPirates/crews.js';
+import * as Pirate from '../js/engine/explorersPirates/pirateShip.js';
 import { epScenarioId, epFlag, EP_SCENARIOS } from '../js/engine/explorersPirates/scenarios.js';
 import { epPlayersOk } from '../js/engine/expansions.js';
 import * as EpShips from '../js/engine/explorersPirates/ships.js';
@@ -3808,6 +3809,86 @@ t('E&P tripulación: invariantes con jugadas al azar', () => {
     }
     ok(crews > 3, `seed=${seed} se formaron tripulaciones (${crews})`);
   }
+});
+
+// ---------- E&P: pirate ship ----------
+const roll7 = s => { s.phase = 'roll'; s.current = 0; s.config.rules.diceMode = 'balanced'; s.diceDeck = Array(7).fill([3, 4]); return act(s, { type: 'roll', pid: 0 }); };
+const placePirate = (s, hex, victim) => act(s, { type: 'epPlacePirate', pid: s.current, hex, victim });
+
+t('E&P pirata: el 7 lo pone', () => {
+  const s = lairsMain();
+  eq(s.explorers.pirate, null);
+  ok(roll7(s).ok);
+  eq(s.phase, 'epPirate');
+  const hex = Pirate.pirateHexes(s, 0)[0];
+  ok(placePirate(s, hex).ok);
+  eq([s.explorers.pirate, s.phase], [{ owner: 0, hex }, 'main']);
+});
+
+t('E&P pirata: casillas válidas', () => {
+  const s = lairsMain();
+  const bd = s.board, hexes = Pirate.pirateHexes(s, 0);
+  ok(hexes.length > 3, 'hay sitio');
+  for (const id of hexes) {
+    const t = bd.sea[id];
+    ok(!t.fog || t.revealed, 'descubierta ' + id);
+    const edges = bd.edges.filter(E => (E.sea || []).includes(id));
+    ok(!edges.some(E => E.kind === 'frame'), 'sin marco ' + id);
+    ok(!edges.some(E => E.hexes.some(h => bd.tiles[h].area === 'start')), 'no junto a la isla ' + id);
+  }
+  s.explorers.pirate = { owner: 0, hex: hexes[0] };
+  ok(!Pirate.pirateHexes(s, 0).includes(hexes[0]), 'no la tuya');
+  ok(Pirate.pirateHexes(s, 1).includes(hexes[0]), 'la de otro sí');
+});
+
+t('E&P pirata: robo', () => {
+  const s = lairsMain();
+  const hex = Pirate.pirateHexes(s, 0)[0], route = [...Pirate.pirateRoutes(s, hex)][0];
+  myShip(s, 1).edge = route;
+  give(s, 1, { wood: 1 });
+  roll7(s);
+  ok(placePirate(s, hex).ok);
+  eq([s.players[0].res.wood, s.players[1].res.wood], [1, 0]);
+  // no cards: 1 gold
+  const s2 = lairsMain();
+  myShip(s2, 1).edge = route;
+  s2.players[1].gold = 2;
+  const g0 = s2.players[0].gold;
+  roll7(s2);
+  ok(placePirate(s2, hex).ok);
+  eq([s2.players[0].gold - g0, s2.players[1].gold], [1, 1]);
+  // two victims: choose
+  const s3 = lairsMain();
+  const routes = [...Pirate.pirateRoutes(s3, hex)];
+  myShip(s3, 1).edge = routes[0];
+  myShip(s3, 2).edge = routes[1];
+  roll7(s3);
+  const r = placePirate(s3, hex);
+  ok(!r.ok && /Elige a quién/.test(r.error), r.error);
+  ok(placePirate(s3, hex, 2).ok);
+});
+
+t('E&P pirata: tras descartes', () => {
+  const s = lairsMain();
+  give(s, 0, { wood: 10 });
+  roll7(s);
+  eq(s.phase, 'discard');
+  ok(act(s, { type: 'discard', pid: 0, res: { wood: 5, brick: 0, sheep: 0, wheat: 0, ore: 0 } }).ok);
+  eq(s.phase, 'epPirate');
+});
+
+t('E&P pirata: sin casillas', () => {
+  const s = lairsMain();
+  for (const t of s.board.sea) { t.fog = true; t.revealed = false; }
+  roll7(s);
+  eq(s.phase, 'main');
+});
+
+t('E&P Tierra a la vista: el 7 sigue igual', () => {
+  const s = epMain();
+  roll7(s);
+  eq(s.phase, 'main');
+  eq(s.explorers.pirate, undefined);
 });
 
 

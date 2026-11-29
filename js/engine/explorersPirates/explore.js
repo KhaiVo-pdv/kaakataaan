@@ -10,7 +10,10 @@ export function initExplorers(s) {
   s.explorers = { scenario: s.board.explorers.scenario, buys: null, waiting: {} }; // buys: gold purchases this turn (Rivers.goldBox); waiting: harbor vertex -> pid of a settler waiting there
   for (const p of s.players) p.gold = EP_SCENARIOS[s.explorers.scenario].startGold || 0;
   if (epFlag(s, 'lairs')) s.explorers.lairs = {}; // Pirate Lairs: tile id -> { crews, captured }
-  if (epFlag(s, 'crews')) s.explorers.basins = {}; // harbor vertex -> crews waiting there (crews.js)
+  if (epFlag(s, 'crews')) {
+    s.explorers.basins = {}; // harbor vertex -> crews waiting there (crews.js)
+    s.explorers.pirate = null; // { owner, hex } once someone places their pirate ship (pirateShip.js)
+  }
   for (const t of s.board.tiles) if (t.fog) t.revealed = t.numRevealed = false;
   for (const t of s.board.sea) if (t.fog) t.revealed = false;
 }

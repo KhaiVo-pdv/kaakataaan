@@ -43,7 +43,7 @@ const neighbours = (bd, e) => {
 
 // every edge the ship can stop on this turn, with its cost (BFS, 1 point per edge). Edges with
 // 2 other ships can be sailed through but not stopped on; a discovery edge ends the move.
-export function reachable(s, ship, mp = shipMp(s, ship)) {
+export function reachable(s, ship, mp = shipMp(s, ship), avoid = null) {
   const bd = s.board;
   const out = new Map();
   const seen = new Map([[ship.edge, 0]]);
@@ -53,7 +53,7 @@ export function reachable(s, ship, mp = shipMp(s, ship)) {
     for (const e of frontier) {
       if (e !== ship.edge && discoveryEdge(s, e)) continue; // you stop when you discover
       for (const n of neighbours(bd, e)) {
-        if (seen.has(n) || !sailable(bd, n)) continue;
+        if (seen.has(n) || !sailable(bd, n) || (avoid && avoid.has(n))) continue; // avoid: e.g. the pirate's routes
         seen.set(n, cost);
         next.push(n);
         const others = s.epShips.filter(x => x.edge === n && x !== ship).length;

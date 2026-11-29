@@ -13,6 +13,7 @@ import * as EpShips from './explorersPirates/ships.js';
 import * as EpSettlers from './explorersPirates/settlers.js';
 import * as EpLairs from './explorersPirates/lairs.js';
 import * as EpCrews from './explorersPirates/crews.js';
+import * as EpPirate from './explorersPirates/pirateShip.js';
 import { TB_SCENARIOS } from './tradersBarbarians/scenarios.js';
 import * as Fish from './tradersBarbarians/fishermen.js';
 import * as Rivers from './tradersBarbarians/rivers.js';
@@ -479,6 +480,7 @@ export function pendingActors(s) {
   if (s.phase === 'caravanPick') return [s.caravans.vote.decider];
   if (s.phase === 'baCard') return [s.current]; // Barbarian Attack: resolve the card just bought
   if (s.phase === 'tbBarbarian') return [s.current]; // Traders & Barbarians: move a barbarian
+  if (s.phase === 'epPirate') return [s.current]; // Explorers & Pirates: place the pirate ship
   if (s.phase === 'evChoice') return Object.keys(s.evChoice.pending).map(Number); // Event Cards: choices
   if (s.phase === 'neutralBuild') return [s.neutralBuild.pid]; // Catan for Two: place the neutral piece
   if (s.phase === 'twoGive') return [s.two.give.pid]; // Catan for Two: give back after a forced trade
@@ -1324,7 +1326,11 @@ const afterSeven = s => {
     delete s.sabotage;
     return 'main';
   }
-  if (s.explorers) return 'main'; // Explorers & Pirates: no robber
+  if (s.explorers) { // Explorers & Pirates: no robber; with crews the roller places their pirate ship
+    if (!EpScenarios.epFlag(s, 'crews') || !EpPirate.pirateHexes(s, s.current).length) return 'main';
+    s.explorers.pirateBack = 'main';
+    return 'epPirate';
+  }
   if (s.barbAttack) return BarbAttack.stealVictims(s, s.current).length ? 'baSteal' : 'main'; // Barbarian Attack: no robber, steal from anyone
   if (s.traders) { s.traders.relocate = { from: null, steal: true }; return 'tbBarbarian'; } // Traders & Barbarians: move a barbarian
   return s.config.rules.noRobber || Barb.robberAsleep(s) ? 'main' : 'robber';
@@ -2882,6 +2888,27 @@ H.epMove = (s, a) => {
     log(s, msg('🧭 @{p} descubre: {what}.', { p: a.pid, what }), a.pid);
     for (const f of found) if (f.lair) log(s, msg('🏴‍☠️ @{p} encuentra una guarida pirata en un campo de oro: +{n} de oro.', { p: a.pid, n: f.gold }), a.pid);
   }
+};
+H.epPlacePirate = (s, a) => {
+  // Explorers & Pirates: put your pirate ship on a sea hex (the one on the board goes home) and rob
+  if (s.phase !== 'epPirate') fail('Ahora no puedes mover el barco pirata.');
+  if (a.pid !== s.current) fail('No es tu turno.');
+  if (!EpPirate.pirateHexes(s, a.pid).includes(a.hex)) fail('El barco pirata no puede ir ahí.');
+  const victims = EpPirate.pirateVictims(s, a.pid, a.hex);
+  let victim = a.victim;
+  if (victims.length === 1 && victim == null) victim = victims[0];
+  if (s.config.modes.fog && victims.length && !victims.includes(victim)) victim = pick(s.rng, victims); // fog: you may not see who is there
+  if (victims.length && !victims.includes(victim)) fail('Elige a quién robar.');
+  s.explorers.pirate = { owner: a.pid, hex: a.hex };
+  s.fx.push({ kind: 'pirate', pid: a.pid, hex: a.hex });
+  log(s, msg('🏴‍☠️ @{p} pone su barco pirata.', { p: a.pid }), a.pid);
+  if (victims.length) {
+    const got = EpPirate.robPirate(s, victim, a.pid, stealRandom);
+    if (got === 'card') log(s, msg('🫳 @{p} roba una carta a @{o}.', { p: a.pid, o: victim }), a.pid);
+    else if (got === 'gold') log(s, msg('🪙 @{p} roba 1 de oro a @{q}.', { p: a.pid, q: victim }), a.pid);
+  }
+  s.phase = s.explorers.pirateBack || 'main';
+  delete s.explorers.pirateBack;
 };
 H.epLoad = (s, a) => {
   const ship = epShipOf(s, a);

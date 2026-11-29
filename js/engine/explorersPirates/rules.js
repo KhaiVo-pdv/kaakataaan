@@ -16,6 +16,7 @@ export const NO_PRODUCTION_GOLD = 1; // a roll (not a 7) that gives you nothing
 export const EP_TRADE_RATIO = 3; // no harbours: every bank trade is 3:1
 export const CREW_PIECES = 9; // crews per player (scenarios with crews)
 export const CREW_COST = { ore: 1, sheep: 1 };
+export const PIRATE_TOLL = 1; // gold a ship pays to sail by the pirate (once per turn)
 export const BASIN_CAPACITY = 2; // crews a harbor settlement can hold (a waiting settler fills it)
 export const LAIR_MAX_CREWS = 3; // the 3rd crew captures a pirate lair
 export const DISCOVER_GOLD_FIELD = 2; // gold for turning over a gold field (Pirate Lairs)

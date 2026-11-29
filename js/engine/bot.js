@@ -15,6 +15,7 @@ import { fishCount, FISH_PERKS } from './tradersBarbarians/fishermen.js';
 import { seafarersOn } from './expansions.js';
 import { HARBOR_COST, SHIP_COST as EP_SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST } from './explorersPirates/rules.js';
 import * as EpSettlers from './explorersPirates/settlers.js';
+import * as EpPirate from './explorersPirates/pirateShip.js';
 import * as EpShips from './explorersPirates/ships.js';
 import { SHIP_COST, legalShips, legalSetupShips } from './seafarers/ships.js';
 import { seaTileEdges } from './seafarers/pirate.js';
@@ -705,6 +706,17 @@ function epShipGoal(s, ship) {
   }
   return epTarget(s, ship);
 }
+// Explorers & Pirates: put the pirate where it robs the leaders and blocks their ships, not ours
+function epPirateChoice(s, pid) {
+  const score = hex => {
+    let sc = 0;
+    for (const x of s.epShips) if (EpPirate.pirateRoutes(s, hex).has(x.edge)) sc += x.owner === pid ? -2 : 1 + victoryPoints(s, x.owner, false) / 4 + (handSize(s.players[x.owner].res) ? 0.5 : 0);
+    return sc + noise(s, hex + 313) * 0.2;
+  };
+  const hex = best(EpPirate.pirateHexes(s, pid), score);
+  const vs = EpPirate.pirateVictims(s, pid, hex);
+  return { type: 'epPlacePirate', pid, hex, victim: vs.length ? best(vs, o => victoryPoints(s, o, false) * 2 + handSize(s.players[o].res) + noise(s, o) * 0.1) : undefined };
+}
 function epMoveAction(s, pid) {
   const p = s.players[pid];
   const mine = s.epShips.filter(x => x.owner === pid);
@@ -827,6 +839,7 @@ export function botAct(real, pid) {
   if (s.phase === 'evChoice') return evChoiceAction(s, pid); // Event Cards
   if (s.phase === 'neutralBuild') return neutralBuildAction(s, pid); // Catan for Two
   if (s.phase === 'twoGive') return twoGiveAction(s, pid);
+  if (s.phase === 'epPirate') return epPirateChoice(s, pid); // Explorers & Pirates: place the pirate ship
   if (s.phase === 'tbBarbarian') return tbBarbarianChoice(real && real.traders ? real : s, pid); // Traders & Barbarians
   if (s.phase === 'caravanPick') return { type: 'caravanPick', pid, spot: best(s.caravans.vote.tied, e => camelSpotValue(s, pid, e)) };
   if (s.phase === 'displace') {
