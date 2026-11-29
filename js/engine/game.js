@@ -2866,8 +2866,21 @@ H.epSail = (s, a) => {
 H.epMove = (s, a) => {
   const ship = epShipOf(s, a);
   const mp = EpShips.shipMp(s, ship);
-  const cost = EpShips.reachable(s, ship).get(a.to);
+  let cost = EpShips.reachable(s, ship).get(a.to);
   if (cost === undefined) fail('El barco no llega ahí.');
+  if (s.explorers.pirate) {
+    // Explorers & Pirates: a move that must touch the pirate's routes pays it 1 gold (once per turn)
+    const toll = EpPirate.moveToll(s, ship, a.to, mp);
+    if (toll > 0 && s.players[a.pid].gold < toll) fail('No tienes oro para pagar al pirata.');
+    cost = EpPirate.moveCost(s, ship, a.to, mp, toll);
+    if (toll > 0) {
+      s.players[a.pid].gold -= toll;
+      ship.tollTurn = s.turn;
+      s.fx.push({ kind: 'gold', pid: a.pid, n: -toll, what: 'pirateToll' });
+      log(s, msg('🏴‍☠️ @{p} paga 1 de oro al pirata.', { p: a.pid }), a.pid);
+    }
+  }
+  if (s.explorers.pirate !== undefined) ship.movedTurn = s.turn; // (scenarios with a pirate ship) it can't fight this turn any more
   // one ship at a time: moving another one ends the previous ship's movement
   const prev = s.epShips.find(x => x.id === s.explorers.activeShip);
   if (prev && prev !== ship) { EpShips.shipMp(s, prev); prev.mpLeft = 0; prev.stopped = true; }
@@ -2909,6 +2922,25 @@ H.epPlacePirate = (s, a) => {
   }
   s.phase = s.explorers.pirateBack || 'main';
   delete s.explorers.pirateBack;
+};
+H.epFight = (s, a) => {
+  // Explorers & Pirates: roll a die for each of your ships next to the pirate; a 6 drives it off
+  if (!s.explorers || s.phase !== 'epMove') fail('Primero pasa a mover los barcos.');
+  if (a.pid !== s.current) fail('No es tu turno.');
+  if (!s.explorers.pirate || s.explorers.pirate.owner === a.pid) fail('No hay un barco pirata rival.');
+  if (s.explorers.fought === s.turn) fail('Ya has luchado contra el pirata este turno.');
+  const ready = EpPirate.battleReady(s, a.pid, EpShips.shipMp);
+  if (!ready.length) fail('Ningún barco tuyo puede luchar: tiene que estar junto al pirata y sin haberse movido.');
+  s.explorers.fought = s.turn;
+  const dice = ready.map(() => 1 + randInt(s.rng, 6));
+  const win = dice.includes(6);
+  s.fx.push({ kind: 'epFight', pid: a.pid, dice, win });
+  log(s, msg('⚔️ @{p} lucha contra el pirata: {dice}.', { p: a.pid, dice: dice.join(' ') }), a.pid);
+  if (!win) return;
+  log(s, msg('🏴‍☠️ @{p} echa al barco pirata de @{o}.', { p: a.pid, o: s.explorers.pirate.owner }), a.pid);
+  s.explorers.pirate = null; // back to its owner
+  s.explorers.pirateBack = 'epMove';
+  s.phase = 'epPirate';
 };
 H.epLoad = (s, a) => {
   const ship = epShipOf(s, a);

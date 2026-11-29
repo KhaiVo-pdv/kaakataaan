@@ -3891,6 +3891,82 @@ t('E&P Tierra a la vista: el 7 sigue igual', () => {
   eq(s.explorers.pirate, undefined);
 });
 
+// player 0 sailing, player 1's pirate on hex H, player 0's ship on one of its routes
+function tollGame(owner = 1) {
+  const s = lairsMain();
+  const hex = Pirate.pirateHexes(s, owner)[0];
+  s.explorers.pirate = { owner, hex };
+  const ship = myShip(s);
+  ship.edge = [...Pirate.pirateRoutes(s, hex)][0];
+  act(s, { type: 'epSail', pid: 0 });
+  return { s, hex, ship, R: Pirate.pirateRoutes(s, hex) };
+}
+const freeEdge = (s, ship, R) => [...EpShips.reachable(s, ship)].find(([e]) => !R.has(e) && !EpShips.discoveryEdge(s, e))?.[0];
+
+t('E&P pirata: peaje', () => {
+  const { s, ship, R } = tollGame();
+  const g = s.players[0].gold;
+  const to = freeEdge(s, ship, R);
+  ok(sailTo(s, ship, to).ok);
+  eq([s.players[0].gold, ship.tollTurn], [g - 1, s.turn]);
+  const back = [...EpShips.reachable(s, ship)].find(([e]) => R.has(e))?.[0];
+  if (back !== undefined) { ok(sailTo(s, ship, back).ok); eq(s.players[0].gold, g - 1, 'ya pagó este turno'); }
+});
+
+t('E&P pirata: rodeo gratis', () => {
+  const { s, ship, R } = tollGame();
+  ship.edge = freeEdge(s, ship, R); // start off the routes
+  const g = s.players[0].gold;
+  const to = [...EpShips.reachable(s, ship, undefined, R)].find(([e]) => !R.has(e) && !EpShips.discoveryEdge(s, e))?.[0];
+  eq(Pirate.moveToll(s, ship, to), 0);
+  ok(sailTo(s, ship, to).ok);
+  eq(s.players[0].gold, g);
+  const onRoute = [...EpShips.reachable(s, ship)].find(([e]) => R.has(e))?.[0];
+  if (onRoute !== undefined) eq(Pirate.moveToll(s, ship, onRoute), 1, 'entrar en la ruta cuesta');
+});
+
+t('E&P pirata: sin oro no pasa', () => {
+  const { s, ship, R } = tollGame();
+  s.players[0].gold = 0;
+  const from = ship.edge;
+  const r = sailTo(s, ship, freeEdge(s, ship, R));
+  ok(!r.ok && /oro/.test(r.error), r.error);
+  eq(ship.edge, from);
+});
+
+t('E&P pirata: el dueño no paga', () => {
+  const { s, ship, R } = tollGame(0);
+  const g = s.players[0].gold;
+  ok(sailTo(s, ship, freeEdge(s, ship, R)).ok);
+  eq(s.players[0].gold, g);
+});
+
+t('E&P pirata: echar al pirata', () => {
+  let won = null;
+  for (let k = 1; k < 200 && !won; k++) {
+    const { s, hex, ship } = tollGame();
+    eq(Pirate.battleReady(s, 0).map(x => x.id), [ship.id]);
+    s.rng.s = k;
+    const r = act(s, { type: 'epFight', pid: 0 });
+    ok(r.ok, r.error);
+    const again = act(s, { type: 'epFight', pid: 0 });
+    if (s.phase === 'epPirate') won = { s, hex };
+    else ok(!again.ok, 'una vez por turno');
+  }
+  ok(won, 'algún dado sacó 6');
+  const { s, hex } = won;
+  eq([s.explorers.pirate, s.explorers.pirateBack], [null, 'epMove']);
+  ok(placePirate(s, Pirate.pirateHexes(s, 0).find(h => h !== hex)).ok);
+  eq([s.phase, s.explorers.pirate.owner], ['epMove', 0]);
+  ok(!act(s, { type: 'epFight', pid: 0 }).ok, 'ya luchó / el pirata es suyo');
+  // a ship that moved can't fight
+  const g = tollGame();
+  ok(sailTo(g.s, g.ship, freeEdge(g.s, g.ship, g.R)).ok);
+  ok(sailTo(g.s, g.ship, [...EpShips.reachable(g.s, g.ship)].find(([e]) => g.R.has(e))[0]).ok);
+  eq(Pirate.battleReady(g.s, 0), []);
+  ok(!act(g.s, { type: 'epFight', pid: 0 }).ok);
+});
+
 
 console.log(`\n${pass} ok, ${failN} fallos`);
 process.exit(failN ? 1 : 0);

@@ -732,6 +732,13 @@ function epMoveAction(s, pid) {
     }
     if (EpSettlers.loadable(s, ship) !== null) return { type: 'epLoad', pid, ship: ship.id };
   }
+  // a rival pirate next to a ship that hasn't moved: try to drive it off (once per turn)
+  if (s.explorers.pirate && s.explorers.fought !== s.turn && EpPirate.battleReady(s, pid, EpShips.shipMp).length) return { type: 'epFight', pid };
+  // the pirate's toll: 0 free, 1 gold, null can't (no gold)
+  const toll = (ship, e) => {
+    const t = s.explorers.pirate ? EpPirate.moveToll(s, ship, e, EpShips.shipMp(s, ship)) : 0;
+    return t === null || t > p.gold ? null : t;
+  };
   // keep sailing the ship already under way first (moving another one ends it)
   const order = mine.sort((a, b) => (b.id === s.explorers.activeShip) - (a.id === s.explorers.activeShip));
   for (const ship of order) {
@@ -740,12 +747,12 @@ function epMoveAction(s, pid) {
     const tgt = epShipGoal(s, ship);
     if (!tgt || tgt.dist === 0) continue;
     const R = EpShips.reachable(s, ship);
-    if (R.has(tgt.edge)) return { type: 'epMove', pid, ship: ship.id, to: tgt.edge };
+    if (R.has(tgt.edge) && toll(ship, tgt.edge) !== null) return { type: 'epMove', pid, ship: ship.id, to: tgt.edge };
     if (!ship.boosted && canAfford(p.res, BOOST_COST) && tgt.dist <= mp + BOOST_MP && p.res.sheep > 1) return { type: 'epBoost', pid, ship: ship.id };
     if (mp <= 0) continue;
     // otherwise get as close as possible
     const dist = EpShips.distances(s, tgt.edge);
-    const step = best([...R.keys()].filter(e => !EpShips.discoveryEdge(s, e) || e === tgt.edge), e => -(dist.get(e) ?? 99));
+    const step = best([...R.keys()].filter(e => (!EpShips.discoveryEdge(s, e) || e === tgt.edge) && toll(ship, e) !== null), e => -(dist.get(e) ?? 99) - (toll(ship, e) ? 1.5 : 0));
     if (step !== null && (dist.get(step) ?? 99) < (dist.get(ship.edge) ?? 99)) return { type: 'epMove', pid, ship: ship.id, to: step };
   }
   return { type: 'endTurn', pid };

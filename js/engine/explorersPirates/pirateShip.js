@@ -59,3 +59,17 @@ export function moveCost(s, ship, to, mp, toll) {
   if (toll === 0 && P && P.owner !== ship.owner && ship.tollTurn !== s.turn) return reachable(s, ship, mp, pirateRoutes(s, P.hex)).get(to);
   return reachable(s, ship, mp).get(to);
 }
+
+// your ships that may fight the pirate: not moved this turn, not stopped, an end on the pirate hex
+export function battleReady(s, pid, shipMp) {
+  const P = s.explorers.pirate;
+  if (!P || P.owner === pid) return [];
+  const bd = s.board;
+  return s.epShips.filter(x => {
+    if (x.owner !== pid || x.movedTurn === s.turn) return false;
+    if (shipMp) shipMp(s, x);
+    if (x.stopped && x.turn === s.turn) return false;
+    const E = bd.edges[x.edge];
+    return [E.a, E.b].some(v => (bd.vertices[v].sea || []).includes(P.hex));
+  }).sort((a, b) => a.id - b.id);
+}
