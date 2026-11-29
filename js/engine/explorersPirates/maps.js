@@ -65,7 +65,7 @@ EP_MAPS.pirateLairs = {
     '..BHOS.........',
     '..........2222.',
     '.........2222..',
-    '..........2222.',
+    '.........2222..',
     '...............',
   ],
   startNums: EP_MAPS.landHo.startNums,
@@ -82,7 +82,8 @@ EP_MAPS.pirateLairs = {
     },
   },
   starts: EP_MAPS.landHo.starts,
-  seatsFor: EP_MAPS.landHo.seatsFor,
+  // chosen by bot simulation on this map (2026-11-29): win rates per seat within a few points of even
+  seatsFor: { 2: [5, 3], 3: [2, 0, 3], 4: [1, 2, 3, 0] },
 };
 
 const FIXED = { W: 'wood', B: 'brick', S: 'sheep', H: 'wheat', O: 'ore', D: 'desert' };

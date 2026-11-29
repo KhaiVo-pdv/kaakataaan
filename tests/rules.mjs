@@ -3492,8 +3492,11 @@ t('E&P Guaridas: arranque', () => {
       for (const p of s.players) eq([p.gold, p.crewsLeft], [2, 9], tag + ' p' + p.id);
       eq(s.explorers.lairs, {}, tag);
       eq(s.board.tiles.filter(x => x.res === 'gold' && x.fog && !x.revealed).length, 6, tag);
-      const ho = G.createGame(epConfig(c => { c.seed = seed; c.players = c.players.slice(0, n); }));
-      eq(at(s), at(ho), tag + ' mismas salidas');
+      // the seats chosen for this map: each player sits on starts[seatsFor[n][i]]
+      eq(s.players.map(p => Object.keys(s.buildings).filter(k => s.buildings[k].owner === p.id).length), s.players.map(() => 2), tag + ' 2 edificios cada uno');
+      ok(EP_MAPS.pirateLairs.seatsFor[n].length === n, tag + ' asientos');
+      const vs = Object.keys(s.buildings).map(Number);
+      ok(!vs.some(v => s.board.vertices[v].adj.some(w => vs.includes(w))), tag + ' regla de distancia entre salidas');
       ok(Object.keys(s.buildings).every(k => s.board.vertices[k].hexes.length), tag + ' salidas en tierra');
     }
 });
@@ -4094,7 +4097,8 @@ t('E&P hangs: puntos de misión y carta del líder', () => {
   const s = lairsMain();
   const vp = G.victoryPoints(s, 0, false);
   EpMissions.advance(s, 'lairs', 0, 3);
-  eq(G.victoryPoints(s, 0, false) - vp, 1 + 1, '⌊3/2⌋ + líder');
+  eq(G.victoryPoints(s, 0, false) - vp, 2 + 1, '3 pasos = 2 puntos + líder');
+  eq([0, 1, 2, 3, 4, 5, 6].map(EpMissions.trackVP), [0, 1, 1, 2, 3, 3, 4], 'tabla de puntos');
   EpMissions.advance(s, 'lairs', 1, 3);
   eq(s.explorers.missionLead.lairs, 0, 'empatar no quita la carta');
   EpMissions.advance(s, 'lairs', 1, 1);
@@ -4113,6 +4117,29 @@ t('E&P hangs: dos guaridas a la vez y jugador retirado', () => {
   endT(s);
   ok(L.captured && s.explorers.lairs[T2.id].captured, 'las dos');
   eq(s.explorers.missions.lairs[2] || 0, 0, 'el retirado no avanza');
+});
+
+t('E&P hangs: los bots conquistan guaridas', () => {
+  let caps = 0, heroes = 0;
+  for (let n = 2; n <= 4; n++)
+    for (let seed = 1; seed <= 4; seed++) {
+      const s = G.createGame(lairsConfig(c => { c.seed = seed; c.players = c.players.slice(0, n); }));
+      let guard = 0;
+      while (s.phase !== 'gameOver' && ++guard < 80000) {
+        const a = G.pendingActors(s).map(q => botAct(s, q)).find(Boolean);
+        if (!a) throw new Error('bloqueo en ' + s.phase);
+        const r = act(s, a);
+        if (!r.ok) throw new Error(`n=${n} seed=${seed} ${JSON.stringify(a)}: ${r.error}`);
+      }
+      ok(s.phase === 'gameOver', `n=${n} seed=${seed} termina`);
+      crewInvariants(s, `n=${n} seed=${seed}`);
+      caps += Object.values(s.explorers.lairs).filter(L => L.captured).length;
+      const steps = Object.values(s.explorers.missions.lairs).reduce((a, b) => a + b, 0);
+      const mine = Object.values(s.explorers.lairs).filter(L => L.captured).length;
+      ok(steps >= 2 * mine, `n=${n} seed=${seed} pasos ${steps} para ${mine} conquistas`);
+      heroes += mine;
+    }
+  ok(caps >= 12 && heroes === caps, `conquistas ${caps}, héroes ${heroes}`);
 });
 
 

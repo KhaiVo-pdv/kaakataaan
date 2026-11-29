@@ -1,7 +1,9 @@
 // Explorers & Pirates: mission tracks (Pirate Lairs now; fish and spices later).
 // s.explorers.missions[id][pid] = steps taken; s.explorers.missionLead[id] = pid holding the leader
 // card (+1 VP), taken only by passing the holder (a tie leaves it where it is).
-export const VP_EVERY = 2; // 1 VP per this many steps
+// VP for a track position: 2 VP per 3 steps, rounded (steps 1,2,3,4,5,6 -> 1,1,2,3,3,4); chosen by bot
+// simulation (2026-11-29) so winners get about 3-4 VP from the mission
+export const trackVP = steps => Math.round((2 * steps) / 3);
 
 export function advance(s, id, pid, n = 1) {
   const M = s.explorers.missions[id];
@@ -15,7 +17,7 @@ export function missionVP(s, pid) {
   if (!all) return 0;
   let vp = 0;
   for (const id in all) {
-    vp += Math.floor((all[id][pid] || 0) / VP_EVERY);
+    vp += trackVP(all[id][pid] || 0);
     if (s.explorers.missionLead[id] === pid) vp += 1;
   }
   return vp;

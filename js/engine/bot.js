@@ -16,6 +16,9 @@ import { seafarersOn } from './expansions.js';
 import { HARBOR_COST, SHIP_COST as EP_SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST } from './explorersPirates/rules.js';
 import * as EpSettlers from './explorersPirates/settlers.js';
 import * as EpPirate from './explorersPirates/pirateShip.js';
+import * as EpCrews from './explorersPirates/crews.js';
+import * as EpLairs from './explorersPirates/lairs.js';
+import { CREW_COST } from './explorersPirates/rules.js';
 import * as EpShips from './explorersPirates/ships.js';
 import { SHIP_COST, legalShips, legalSetupShips } from './seafarers/ships.js';
 import { seaTileEdges } from './seafarers/pirate.js';
@@ -234,6 +237,7 @@ function chooseTarget(s, pid) {
   if (s.explorers && legalHarbors(s, pid).length) opts.push({ what: 'harbor', cost: HARBOR_COST, w: 0.1 }); // Explorers & Pirates
   if (epWantsShip(s, pid)) opts.push({ what: 'epShip', cost: EP_SHIP_COST, w: 0.2 }); // Explorers & Pirates: a ship to explore with
   if (epWantsSettler(s, pid)) opts.push({ what: 'epSettler', cost: SETTLER_COST, w: 0.05 }); // Explorers & Pirates: a settler for new land
+  if (epWantsCrew(s, pid)) opts.push({ what: 'epCrew', cost: CREW_COST, w: 0.05 }); // Pirate Lairs: a crew for a lair
   if (spots.length) opts.push({ what: 'settlement', cost: COSTS.settlement, w: 0 });
   else if (seafarersOn(s) && p.shipsLeft > 0 && p.settlementsLeft > 0 && bestShip(s, pid) !== null) opts.push({ what: 'ship', cost: SHIP_COST, w: 0.25 });
   else if (p.roadsLeft > 0 && p.settlementsLeft > 0 && bestRoad(s, pid) !== null) opts.push({ what: 'road', cost: COSTS.road, w: 0.3 });
@@ -549,6 +553,7 @@ function mainAction(s, pid) {
     if (hv !== null) return { type: 'build', pid, what: 'harbor', at: hv };
   }
   if (epWantsSettler(s, pid) && canAfford(p.res, SETTLER_COST)) return { type: 'build', pid, what: 'epSettler' };
+  if (epWantsCrew(s, pid) && canAfford(p.res, CREW_COST)) return { type: 'build', pid, what: 'epCrew' };
   if (epWantsShip(s, pid) && canAfford(p.res, EP_SHIP_COST)) {
     const at = epShipSpot(s, pid);
     if (at !== null) return { type: 'build', pid, what: 'epShip', at };
@@ -674,6 +679,23 @@ function epFoundTargets(s, pid) {
   }
   return out.sort((a, b) => b.sc - a.sc);
 }
+// Pirate Lairs: lairs that still need crews
+const epOpenLairs = s => Object.keys((s.explorers && s.explorers.lairs) || {}).map(Number).filter(h => !s.explorers.lairs[h].captured && s.explorers.lairs[h].crews.length < 3);
+// crews a player has on the way (aboard, in basins, left at captured lairs)
+function epSpareCrews(s, pid) {
+  const aboard = s.epShips.filter(x => x.owner === pid).reduce((n, x) => n + x.cargo.filter(c => c === 'crew').length, 0);
+  const basins = Object.keys(s.explorers.basins || {}).filter(v => s.buildings[v] && s.buildings[v].owner === pid).reduce((n, v) => n + s.explorers.basins[v].length, 0);
+  const left = Object.values(s.explorers.lairs || {}).reduce((n, L) => n + (L.left || []).filter(x => x === pid).length, 0);
+  return aboard + basins + left;
+}
+function epWantsCrew(s, pid) {
+  const p = s.players[pid];
+  if (!s.explorers || !s.explorers.lairs || !(p.crewsLeft > 0) || !s.epShips.some(x => x.owner === pid)) return false;
+  const open = epOpenLairs(s);
+  if (!open.length || !EpCrews.crewHome(s, pid)) return false;
+  const need = open.reduce((n, h) => n + 3 - s.explorers.lairs[h].crews.length, 0);
+  return epSpareCrews(s, pid) < Math.min(need, 2 * s.epShips.filter(x => x.owner === pid).length);
+}
 function epWantsSettler(s, pid) {
   if (!s.explorers || s.players[pid].settlersLeft <= 0 || s.players[pid].settlementsLeft <= 0) return false;
   const inTransit = s.epShips.some(x => x.owner === pid && x.cargo.includes('settler')) || Object.values(s.explorers.waiting).includes(pid);
@@ -698,6 +720,19 @@ function epShipGoal(s, ship) {
       const g = nearestEdge(s.board.vertices[t.v].edges.filter(e => s.board.edges[e].kind === 'coast'));
       if (g) return { ...g, found: t.v };
     }
+  }
+  // Pirate Lairs: carry crews to an open lair; fetch crews from a harbor basin or a captured lair
+  const open = epOpenLairs(s);
+  if (open.length && ship.cargo.includes('crew')) {
+    const g = nearestEdge(open.flatMap(h => s.board.tiles[h].verts.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e)))));
+    if (g) return { ...g, lair: true };
+  }
+  if (open.length && ship.cargo.length < 2) {
+    const mine = Object.keys(s.explorers.basins || {}).map(Number).filter(v => s.buildings[v] && s.buildings[v].owner === ship.owner);
+    const lefts = Object.keys(s.explorers.lairs).map(Number).filter(h => (s.explorers.lairs[h].left || []).includes(ship.owner));
+    const spots = [...mine, ...lefts.flatMap(h => s.board.tiles[h].verts)];
+    const g = nearestEdge(spots.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e))));
+    if (g) return { ...g, load: true };
   }
   const waiting = Object.keys(s.explorers.waiting).map(Number).filter(v => s.explorers.waiting[v] === ship.owner);
   if (waiting.length && ship.cargo.length < 2) {
@@ -731,6 +766,8 @@ function epMoveAction(s, pid) {
       if (!goal || goal.found === undefined || goal.found === v || goal.dist > 4 || !EpShips.shipMp(s, ship)) return { type: 'epFound', pid, ship: ship.id, at: v };
     }
     if (EpSettlers.loadable(s, ship) !== null) return { type: 'epLoad', pid, ship: ship.id };
+    if (EpLairs.lairSpots(s, ship).length) return { type: 'epLair', pid, ship: ship.id, hex: EpLairs.lairSpots(s, ship)[0] }; // Pirate Lairs
+    if (epOpenLairs(s).length && ship.cargo.length < 2 && (EpCrews.crewLoadable(s, ship) !== null || EpLairs.lairPickup(s, ship) !== null)) return { type: 'epLoad', pid, ship: ship.id, what: 'crew' };
   }
   // a rival pirate next to a ship that hasn't moved: try to drive it off (once per turn)
   if (s.explorers.pirate && s.explorers.fought !== s.turn && EpPirate.battleReady(s, pid, EpShips.shipMp).length) return { type: 'epFight', pid };
