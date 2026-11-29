@@ -3,6 +3,7 @@
 import { createGame, applyAction, pendingActors, legalSetupSettlements, legalSetupRoads, legalRobberTiles, stealTargets } from './engine/game.js';
 import { RES } from './engine/constants.js';
 import { botAct } from './engine/bot.js';
+import * as EpPirate from './engine/explorersPirates/pirateShip.js';
 import { toast, storage } from './ui/dom.js';
 import { sfx } from './ui/sfx.js';
 import { tx } from './i18n.js';
@@ -259,6 +260,11 @@ export function fallbackAction(st, pid, failed) {
   const pick = arr => (arr.length ? arr[Math.floor(Math.random() * arr.length)] : null);
   if (!st || st.phase === 'gameOver') return null;
   if (st.phase === 'epMove') return st.current === pid ? { type: 'endTurn', pid } : null; // Explorers & Pirates: stop sailing
+  if (st.phase === 'epPirate') { // Explorers & Pirates: the first legal hex, robbing the first ship owner there
+    if (st.current !== pid) return null;
+    const hex = EpPirate.pirateHexes(st, pid)[0];
+    return { type: 'epPlacePirate', pid, hex, victim: EpPirate.pirateVictims(st, pid, hex)[0] };
+  }
   if (st.phase === 'discard') {
     let need = st.pendingDiscards[pid];
     if (!need) return null;

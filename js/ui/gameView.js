@@ -271,6 +271,7 @@ function handleFx(st) {
         Riv.riverFx(st, f, v, { toast }); // Traders & Barbarians: Rivers
         break;
       case 'epDiscover': // Explorers & Pirates
+      case 'epFight':
         EpUI.epFx(st, f, v, { toast });
         break;
       case 'eventCard': { // Catan Event Cards
@@ -707,7 +708,7 @@ function interaction(real, v) {
   if (tb !== undefined) return tb;
   const ba = BaUI.baInteraction(st, v, ui, { mk, dispatch: a => App.dispatch(a), rerender: () => render(App.state), liveRes: () => App.state.players[v].res }); // Barbarian Attack
   if (ba !== undefined) return ba;
-  const ep = EpUI.epInteraction(st, v, ui, { mk, dispatch: a => App.dispatch(a), rerender: () => render(App.state) }); // Explorers & Pirates: harbor settlements
+  const ep = EpUI.epInteraction(st, v, ui, { mk, dispatch: a => App.dispatch(a), rerender: () => render(App.state), chooseVictim }); // Explorers & Pirates: harbor settlements
   if (ep !== undefined) return ep;
   const bridge = Riv.bridgeInteraction(st, v, ui, { mk, dispatch: a => App.dispatch(a), rerender: () => render(App.state) }); // Rivers
   if (bridge !== undefined) return bridge;
@@ -1014,6 +1015,10 @@ function fillActions(bar, st, v, locked) {
     const sw = Sea.seaModeSwitch(st, v, ui, { h, rerender: () => render(App.state) }); // Seafarers: free ships too
     if (sw) acts.append(sw);
     acts.append(h('button', { class: 'btn', onclick: () => App.dispatch({ type: 'endRoadBuilding', pid: v }) }, t('Terminar caminos')));
+    return;
+  }
+  if (st.phase === 'epPirate') { // Explorers & Pirates: place the pirate ship
+    acts.append(h('div', { class: 'waiting' + (st.current === v ? ' your-turn' : '') }, st.current === v ? t('🏴‍☠️ Toca una casilla de mar') : t('🏴‍☠️ {name} coloca su barco pirata...', { name: st.players[st.current].name })));
     return;
   }
   if (st.phase === 'epMove') { // Explorers & Pirates: the ship phase

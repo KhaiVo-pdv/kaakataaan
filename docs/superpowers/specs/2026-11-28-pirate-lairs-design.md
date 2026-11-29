@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 2: Pirate Lairs — thiết kế
 
-Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1 và 2 đã xong.** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
+Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1, 2 và 3 đã xong.** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
 
 ## Bước 1 (dữ liệu bàn cờ + lobby): đã làm
 - `scenarios.js`: `pirateLairs` đã chọn được (`ready: true`), với các cờ `startGold: 2`, `crews: true`, `lairs: true`; `landHo` có `startGold: 0`. Hàm `epFlag(s, name)` cho biết kịch bản đang chơi có cờ đó không.
@@ -17,6 +17,14 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1 và
 - Bot chưa đóng crew (bước 4 mới cần).
 - Kiểm tra: rules 214, sim 540/540, dấu vân tay giống hệt.
 - **Lỗi có sẵn, không thuộc bước 2:** ở giao diện pixel, emoji trong nhãn SVG của bàn 2D bị đổi thành `<img>`, nên không hiện. Vì vậy 👤 (người khai hoang, từ Land Ho!) và 🪖 trên bàn 2D đều không thấy. Để sau.
+
+## Bước 3 (tàu cướp biển): đã làm
+- `pirateShip.js`: `pirateHexes`, `pirateRoutes`, `pirateVictims`, `robPirate`, `moveToll`/`moveCost`, `battleReady`. Trạng thái `s.explorers.pirate = { owner, hex } | null`.
+- `game.js`: ra 7 (sau khi bỏ bài) → pha `epPirate` → `epPlacePirate {hex, victim}` (cướp 1 lá ngẫu nhiên, không có bài thì 1 vàng). Không còn ô hợp lệ thì về pha chính. `epMove` tự trừ 1 vàng nếu bắt buộc phải chạm cạnh cướp biển (mỗi tàu mỗi lượt 1 lần, có đường vòng thì miễn phí, không đủ vàng thì không cho đi). `epFight`: đổ xúc xắc cho mọi tàu sẵn sàng, có 6 là đuổi được, rồi đặt tàu cướp biển của mình.
+- `ships.reachable` có thêm tham số `avoid` (danh sách cạnh không được đi qua).
+- Bot: đặt tàu cướp biển chỗ cướp được của người dẫn đầu, đi tàu tránh cống nạp hoặc trả vàng, đuổi cướp biển khi có tàu đứng sẵn.
+- UI: chọn ô biển, chọn người bị cướp, nút ⚔️ Đuổi cướp biển, dòng báo phí cống nạp; 2D vẽ tàu cướp biển. 3D để bước 5.
+- Kiểm tra: rules 226, sim 540/540 (Pirate Lairs khoảng 55 lượt mỗi ván, tức khoảng 18 vòng); dấu vân tay giống hệt.
 
 ## 1. Mục đích
 Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản này đưa vào phần 2 của luật cơ bản E&P: **crew, tàu cướp biển, chở crew đi đánh hang**. Kịch bản 5 cũng dùng lại phần này, nên phải viết thành module dùng chung. Mục tiêu dài hạn vẫn như cũ: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -69,7 +77,7 @@ Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản n
 ## 7. Các bước (mỗi bước: đề xuất → Khai OK → code → test → reviewer → commit + push)
 1. **Dữ liệu bàn cờ + lobby:** ✅ đã xong.
 2. **Crew:** ✅ đã xong.
-3. **Tàu cướp biển:** ra 7, cướp, cống nạp, đuổi; bot.
+3. **Tàu cướp biển:** ✅ đã xong.
 4. **Hang + thanh nhiệm vụ + điểm:** đặt crew, chiếm hang, anh hùng, vàng từ ô vàng; bot và cân bằng bằng mô phỏng.
 5. **2D/3D:** crew, tàu cướp biển, hang, ô vàng.
 6. **HUD + luật có hình:** nút, thanh nhiệm vụ, mục mới trong `SECTIONS` của `explorersHelp.js`.

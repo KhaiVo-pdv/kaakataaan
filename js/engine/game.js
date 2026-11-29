@@ -2876,7 +2876,7 @@ H.epMove = (s, a) => {
     if (toll > 0) {
       s.players[a.pid].gold -= toll;
       ship.tollTurn = s.turn;
-      s.fx.push({ kind: 'gold', pid: a.pid, n: -toll, what: 'pirateToll' });
+      s.fx.push({ kind: 'epToll', pid: a.pid, n: toll });
       log(s, msg('🏴‍☠️ @{p} paga 1 de oro al pirata.', { p: a.pid }), a.pid);
     }
   }

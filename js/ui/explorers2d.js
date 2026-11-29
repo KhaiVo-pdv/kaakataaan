@@ -1,5 +1,5 @@
 // Explorers & Pirates: ships on the 2D board (temporary look until the graphics pass).
-import { shipShape } from './seafarers2d.js';
+import { shipShape, drawPirate } from './seafarers2d.js';
 import { shipPose } from './seafarersPose.js';
 
 // where a ship sits: the edge's spot, the second ship on the same edge a little aside
@@ -37,6 +37,12 @@ export function drawEpShips(S, U, st, prevPieces) {
   for (const v in (st.explorers && st.explorers.waiting) || {}) {
     const V = st.board.vertices[v];
     g.append(S('text', { x: V.x * U - 18, y: V.y * U - 8, 'font-size': 12, class: 'ep-waiting' }, '👤'));
+  }
+  // the pirate ship (scenarios with crews): drawn like the Seafarers pirate
+  if (st.explorers && st.explorers.pirate) {
+    const pg = drawPirate(S, U, { sea: st.board.sea, pirate: st.explorers.pirate.hex });
+    pg.setAttribute('data-pirate-owner', st.explorers.pirate.owner);
+    g.append(pg);
   }
   // crews waiting in a harbor basin (scenarios with crews)
   for (const v in (st.explorers && st.explorers.basins) || {}) {

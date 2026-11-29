@@ -2,6 +2,7 @@
 import * as G from '../engine/game.js';
 import { HARBOR_COST, SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST, CREW_COST } from '../engine/explorersPirates/rules.js';
 import * as Crews from '../engine/explorersPirates/crews.js';
+import * as Pirate from '../engine/explorersPirates/pirateShip.js';
 import { epFlag } from '../engine/explorersPirates/scenarios.js';
 import * as Ships from '../engine/explorersPirates/ships.js';
 import * as Settlers from '../engine/explorersPirates/settlers.js';
@@ -58,8 +59,16 @@ export function epAfford(st, v) {
 }
 
 // tapping one of your coastal settlements upgrades it (undefined = not ours to handle)
-export function epInteraction(st, v, ui, { mk, dispatch, rerender }) {
+export function epInteraction(st, v, ui, { mk, dispatch, rerender, chooseVictim }) {
   if (!hasEP(st) || st.current !== v) return undefined;
+  if (st.phase === 'epPirate') {
+    // place your pirate ship on a highlighted sea hex, then (if several) pick who to rob
+    return mk('pirate', Pirate.pirateHexes(st, v), hex => {
+      const victims = Pirate.pirateVictims(G.viewFor(st, v), v, hex);
+      if (victims.length > 1 && chooseVictim) chooseVictim(victims, victim => dispatch({ type: 'epPlacePirate', pid: v, hex, victim }));
+      else dispatch({ type: 'epPlacePirate', pid: v, hex, victim: victims[0] });
+    });
+  }
   if (st.phase === 'epMove') {
     // tap one of your ships, then a highlighted edge (or, founding, a highlighted corner)
     const mine = st.epShips.filter(x => x.owner === v && (Ships.shipMp(st, x) > 0 || Settlers.foundSpots(st, x).length || Settlers.loadable(st, x) !== null || crewTransfer(st, x)));
@@ -107,6 +116,8 @@ export function epDescribe(a) {
   if (a.type === 'build' && a.what === 'epCrew') return t('🪖 Forma una tripulación.');
   if (a.type === 'epLoad' && a.what === 'crew') return t('🪖 Sube una tripulación al barco.');
   if (a.type === 'epUnload') return t('🪖 Deja una tripulación en el puerto.');
+  if (a.type === 'epPlacePirate') return t('🏴‍☠️ Pon tu barco pirata donde robe al líder.');
+  if (a.type === 'epFight') return t('⚔️ Intenta echar al pirata.');
   if (a.type === 'epLoad') return t('👤 Recoge el colono que espera en tu puerto.');
   if (a.type === 'epFound') return t('🏠 Funda un poblado con el colono.');
   if (a.type === 'epBoost') return t('🐑 Paga 1 lana: el barco navega 2 aristas más.');
@@ -127,6 +138,11 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     class: 'btn' + (ui.epFound ? ' active' : ''), 'data-testid': 'ep-found',
     onclick: () => { ui.epFound = !ui.epFound; rerender(); },
   }, t('🏠 Fundar poblado')));
+  if (st.explorers.pirate && st.explorers.pirate.owner !== v && st.explorers.fought !== st.turn && Pirate.battleReady(st, v, Ships.shipMp).length) out.push(h('button', {
+    class: 'btn', 'data-testid': 'ep-fight', title: t('Tira un dado por cada barco tuyo junto al pirata que no se haya movido: con un 6 lo echas.'),
+    onclick: () => dispatch({ type: 'epFight', pid: v }),
+  }, t('⚔️ Echar al pirata')));
+  if (sel && st.explorers.pirate && st.explorers.pirate.owner !== v && sel.tollTurn !== st.turn) out.push(h('small', { class: 'ep-toll' }, t('🏴‍☠️ Pasar junto al pirata cuesta 1 de oro (una vez por turno).')));
   if (sel) out.push(h('button', {
     class: 'btn', 'data-testid': 'ep-boost', disabled: sel.boosted || sel.stopped || !canAfford(st.players[v].res, BOOST_COST),
     title: t('🐑 Paga 1 lana: el barco navega 2 aristas más.'),
@@ -137,12 +153,17 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
 }
 
 export function epBanner(st, v) {
+  if (hasEP(st) && st.phase === 'epPirate') return st.current === v ? t('🏴‍☠️ Elige dónde poner tu barco pirata') : t('🏴‍☠️ {name} coloca su barco pirata...', { name: st.players[st.current].name });
   if (!hasEP(st) || st.phase !== 'epMove') return null;
   return st.current === v ? t('⛵ Mueve tus barcos') : t('⛵ {name} mueve sus barcos...', { name: st.players[st.current].name });
 }
 
 // discoveries: a toast for the player who found them
 export function epFx(st, f, v, { toast }) {
+  if (f.kind === 'epFight') {
+    toast(`⚔️ ${f.dice.map(d => '🎲' + d).join(' ')} — ${f.win ? t('¡Pirata echado!') : t('El pirata resiste')}`, f.win ? 'good' : 'info', 2600);
+    return true;
+  }
   if (f.kind !== 'epDiscover') return false;
   if (f.pid === v && f.sea === undefined) toast(f.got ? t('🧭 ¡Tierra nueva! +1 recurso') : t('🧭 ¡Tierra nueva!'), 'good');
   return true;

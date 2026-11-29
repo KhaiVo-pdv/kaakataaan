@@ -241,6 +241,10 @@ function check(s, where) {
     if (s.board.robber !== -1) errs.push('ladrón en Exploradores y Piratas');
     if (s.explorers.lairs) for (const v in s.buildings) if (lairBlocks(s, 'vertex', +v)) errs.push(`edificio junto a una guarida: ${v}`);
     if (s.players.some(p => p.gold < 0)) errs.push('oro negativo');
+    if (s.explorers.pirate) {
+      const P = s.explorers.pirate, t = s.board.sea[P.hex];
+      if (!t || (t.fog && !t.revealed)) errs.push(`pirata en casilla inválida ${P.hex}`);
+    }
     if (s.explorers.basins) {
       for (const v in s.explorers.basins) {
         const b = s.explorers.basins[v];

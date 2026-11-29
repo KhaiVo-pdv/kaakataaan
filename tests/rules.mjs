@@ -3967,6 +3967,25 @@ t('E&P pirata: echar al pirata', () => {
   ok(!act(g.s, { type: 'epFight', pid: 0 }).ok);
 });
 
+t('E&P pirata: bots 60 rondas', () => {
+  let placed = 0, tolls = 0;
+  for (let n = 2; n <= 4; n++)
+    for (let seed = 1; seed <= 5; seed++) {
+      const s = G.createGame(lairsConfig(c => { c.seed = seed; c.players = c.players.slice(0, n); }));
+      let guard = 0;
+      while (s.phase !== 'gameOver' && s.round <= 60 && ++guard < 60000) {
+        const a = G.pendingActors(s).map(q => botAct(s, q)).find(Boolean);
+        if (!a) throw new Error(`n=${n} seed=${seed} bloqueo en ${s.phase}`);
+        const r = act(s, a);
+        if (!r.ok) throw new Error(`n=${n} seed=${seed} ${JSON.stringify(a)}: ${r.error}`);
+        if (a.type === 'epPlacePirate') placed++;
+        ok(s.players.every(p => p.gold >= 0), 'oro no negativo');
+      }
+      tolls += s.log.filter(l => JSON.stringify(l).includes('paga 1 de oro al pirata')).length;
+    }
+  ok(placed > 10, 'los bots ponen el pirata: ' + placed);
+});
+
 
 console.log(`\n${pass} ok, ${failN} fallos`);
 process.exit(failN ? 1 : 0);
