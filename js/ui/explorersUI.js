@@ -3,6 +3,8 @@ import * as G from '../engine/game.js';
 import { HARBOR_COST, SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST, CREW_COST } from '../engine/explorersPirates/rules.js';
 import * as Crews from '../engine/explorersPirates/crews.js';
 import * as Pirate from '../engine/explorersPirates/pirateShip.js';
+import * as Lairs from '../engine/explorersPirates/lairs.js';
+import { SHIP_CAPACITY } from '../engine/explorersPirates/rules.js';
 import { epFlag } from '../engine/explorersPirates/scenarios.js';
 import * as Ships from '../engine/explorersPirates/ships.js';
 import * as Settlers from '../engine/explorersPirates/settlers.js';
@@ -10,7 +12,8 @@ import { t } from '../i18n.js';
 
 export const hasEP = st => !!st.explorers;
 // a crew can board this ship or leave it at one of your harbors
-const crewTransfer = (st, x) => epFlag(st, 'crews') && (Crews.crewLoadable(st, x) !== null || Crews.crewUnloadable(st, x) !== null);
+const crewPickup = (st, x) => Crews.crewLoadable(st, x) !== null || (x.cargo.length < SHIP_CAPACITY && Lairs.lairPickup(st, x) !== null);
+const crewTransfer = (st, x) => epFlag(st, 'crews') && (crewPickup(st, x) || Crews.crewUnloadable(st, x) !== null || Lairs.lairSpots(st, x).length > 0);
 
 // harbor settlement + gold buttons (empty outside Explorers & Pirates)
 export function epButtons(st, v, ui, { h, rerender, costIcons, canAfford, openGold, dispatch }) {
@@ -103,6 +106,7 @@ export function epStats(st, p, { h }) {
   if (!hasEP(st)) return [];
   const out = [h('span', { title: t('Oro') }, `🪙 ${p.gold}`), h('span', { title: t('Poblados portuarios que quedan') }, `⚓ ${p.harborsLeft}`)];
   if (p.crewsLeft !== undefined) out.push(h('span', { title: t('Tripulaciones en reserva') }, `🪖 ${p.crewsLeft}`));
+  if (st.explorers.missions) out.push(h('span', { title: t('Casillas en el marcador de misión (puntos)') }, `🏴‍☠️ ${st.explorers.missions.lairs[p.id] || 0}${st.explorers.missionLead.lairs === p.id ? ' 👑' : ''}`));
   return out;
 }
 
@@ -118,6 +122,7 @@ export function epDescribe(a) {
   if (a.type === 'epUnload') return t('🪖 Deja una tripulación en el puerto.');
   if (a.type === 'epPlacePirate') return t('🏴‍☠️ Pon tu barco pirata donde robe al líder.');
   if (a.type === 'epFight') return t('⚔️ Intenta echar al pirata.');
+  if (a.type === 'epLair') return t('🏴‍☠️ Desembarca una tripulación en la guarida.');
   if (a.type === 'epLoad') return t('👤 Recoge el colono que espera en tu puerto.');
   if (a.type === 'epFound') return t('🏠 Funda un poblado con el colono.');
   if (a.type === 'epBoost') return t('🐑 Paga 1 lana: el barco navega 2 aristas más.');
@@ -132,7 +137,8 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     ? (ui.epFound && Settlers.foundSpots(st, sel).length ? t('👤 Toca la esquina donde fundar el poblado') : t('⛵ Barco: {n} pasos. Toca una arista resaltada.', { n: Ships.shipMp(st, sel) }))
     : t('⛵ Toca uno de tus barcos'))];
   if (sel && Settlers.loadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id }) }, t('👤 Recoger colono')));
-  if (sel && epFlag(st, 'crews') && Crews.crewLoadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load-crew', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id, what: 'crew' }) }, t('🪖 Subir tripulación')));
+  if (sel && Lairs.lairSpots(st, sel).length) out.push(h('button', { class: 'btn', 'data-testid': 'ep-lair', title: t('La 3ª tripulación conquista la guarida al terminar el turno.'), onclick: () => dispatch({ type: 'epLair', pid: v, ship: sel.id, hex: Lairs.lairSpots(st, sel)[0] }) }, t('🏴‍☠️ Desembarcar en la guarida')));
+  if (sel && epFlag(st, 'crews') && crewPickup(st, sel)) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load-crew', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id, what: 'crew' }) }, t('🪖 Subir tripulación')));
   if (sel && epFlag(st, 'crews') && Crews.crewUnloadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-unload-crew', onclick: () => dispatch({ type: 'epUnload', pid: v, ship: sel.id }) }, t('🪖 Dejar tripulación en el puerto')));
   if (sel && Settlers.foundSpots(st, sel).length) out.push(h('button', {
     class: 'btn' + (ui.epFound ? ' active' : ''), 'data-testid': 'ep-found',
@@ -160,6 +166,10 @@ export function epBanner(st, v) {
 
 // discoveries: a toast for the player who found them
 export function epFx(st, f, v, { toast }) {
+  if (f.kind === 'epCapture') {
+    toast(f.hero !== null ? t('🏴‍☠️ ¡Guarida conquistada! Héroe: {name}', { name: st.players[f.hero].name }) : t('🏴‍☠️ ¡Guarida conquistada!'), f.order.includes(v) ? 'good' : 'info', 3200);
+    return true;
+  }
   if (f.kind === 'epFight') {
     toast(`⚔️ ${f.dice.map(d => '🎲' + d).join(' ')} — ${f.win ? t('¡Pirata echado!') : t('El pirata resiste')}`, f.win ? 'good' : 'info', 2600);
     return true;

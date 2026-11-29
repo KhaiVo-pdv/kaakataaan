@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 2: Pirate Lairs — thiết kế
 
-Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1, 2 và 3 đã xong.** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
+Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–4 đã xong (luật chơi đã đủ).** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
 
 ## Bước 1 (dữ liệu bàn cờ + lobby): đã làm
 - `scenarios.js`: `pirateLairs` đã chọn được (`ready: true`), với các cờ `startGold: 2`, `crews: true`, `lairs: true`; `landHo` có `startGold: 0`. Hàm `epFlag(s, name)` cho biết kịch bản đang chơi có cờ đó không.
@@ -25,6 +25,24 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1, 2 
 - Bot: đặt tàu cướp biển chỗ cướp được của người dẫn đầu, đi tàu tránh cống nạp hoặc trả vàng, đuổi cướp biển khi có tàu đứng sẵn.
 - UI: chọn ô biển, chọn người bị cướp, nút ⚔️ Đuổi cướp biển, dòng báo phí cống nạp; 2D vẽ tàu cướp biển. 3D để bước 5.
 - Kiểm tra: rules 226, sim 540/540 (Pirate Lairs khoảng 55 lượt mỗi ván, tức khoảng 18 vòng); dấu vân tay giống hệt.
+
+## Bước 4 (hang, thanh nhiệm vụ, điểm, cân bằng): đã làm
+- `lairs.js`: `lairSpots`, `lairPickup`, `captureReady`, `resolveCapture`. `missions.js`: `advance`, `missionVP`, `trackVP`.
+- `game.js`: `epLair {ship, hex}` (đưa 1 crew lên hang, không tốn bước). Hết lượt thì hang đủ 3 crew bị chiếm: mỗi người góp crew nhận 2 vàng và tiến 1 ô; anh hùng (xúc xắc + số crew, hòa thì ai nhiều crew hơn, vẫn hòa thì đổ lại, tối đa 10 lần) tiến thêm 1 ô; mỗi người mất 1 crew (về kho); crew còn lại đứng cạnh hang (`left`), tàu ghé đón được bằng `epLoad crew`; số của ô được lật. Hang đã chiếm: ra số thì mỗi nhà sát ô nhận 2 vàng (tính là có thu hoạch).
+- **Điểm nhiệm vụ (đã chỉnh sau khi cân bằng):** `trackVP = round(2 × số ô / 3)` (1,1,2,3,3,4… điểm cho 1,2,3,4,5,6… ô), cộng lá thưởng +1 cho người đi xa nhất.
+- **Ghế xuất phát riêng cho Pirate Lairs:** `{2:[5,3], 3:[2,0,3], 4:[1,2,3,0]}` (các cặp ghế 0–4, 2–5, 3–4 đè lên nhau nên không dùng chung). Hàng cuối của vùng Nam được đối xứng với hàng đầu của vùng Bắc.
+- Kết quả cân bằng (bot normal, mỗi số người chơi 100+ ván, kết quả dao động khá nhiều giữa các bộ seed):
+
+  | Số người | Vòng/ván | Điểm nhiệm vụ của người thắng | Tỉ lệ thắng theo ghế |
+  |---|---|---|---|
+  | 2 | ~19 | ~4,3 | khoảng 44/56 |
+  | 3 | ~16 | ~3,8 | khoảng 32/30/38 |
+  | 4 | ~15 | ~3,3 | khoảng 20/17/32/31 |
+
+  Trung bình chiếm khoảng 3–3,7 trên 6 hang mỗi ván.
+- Bot: đóng crew khi có hang đang mở, chở crew tới hang, đặt crew lên hang, đón crew từ ô chứa hoặc từ hang đã chiếm.
+- UI: nút 🏴‍☠️ Đưa thủy thủ lên hang, nút đón crew (kể cả ở hang), 🏴‍☠️ số ô nhiệm vụ trong thẻ người chơi (👑 cho người dẫn đầu), thông báo khi chiếm hang.
+- Kiểm tra: rules 235, sim 540/540, dấu vân tay giống hệt.
 
 ## 1. Mục đích
 Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản này đưa vào phần 2 của luật cơ bản E&P: **crew, tàu cướp biển, chở crew đi đánh hang**. Kịch bản 5 cũng dùng lại phần này, nên phải viết thành module dùng chung. Mục tiêu dài hạn vẫn như cũ: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -78,13 +96,13 @@ Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản n
 1. **Dữ liệu bàn cờ + lobby:** ✅ đã xong.
 2. **Crew:** ✅ đã xong.
 3. **Tàu cướp biển:** ✅ đã xong.
-4. **Hang + thanh nhiệm vụ + điểm:** đặt crew, chiếm hang, anh hùng, vàng từ ô vàng; bot và cân bằng bằng mô phỏng.
+4. **Hang + thanh nhiệm vụ + điểm:** ✅ đã xong.
 5. **2D/3D:** crew, tàu cướp biển, hang, ô vàng.
 6. **HUD + luật có hình:** nút, thanh nhiệm vụ, mục mới trong `SECTIONS` của `explorersHelp.js`.
 
 ## 8. Claude tự quyết (Khai có thể sửa)
 - **Khoang:** tàu có 2 chỗ, xếp gì cũng được (người khai hoang, crew). Ô chứa nhà cảng có 2 chỗ; người khai hoang chiếm cả 2 (giữ đúng hành vi "1 người chờ mỗi nhà cảng" của Land Ho!).
-- **Điểm trên thanh nhiệm vụ:** cứ 2 ô được 1 điểm (bản đầu). Cân bằng bằng bot sao cho mỗi ván khoảng 12–16 vòng và nhiệm vụ đóng góp khoảng 3–5 điểm cho người thắng.
+- **Điểm trên thanh nhiệm vụ:** sau khi cân bằng là `round(2 × ô / 3)` + lá thưởng người dẫn đầu (bản đầu là cứ 2 ô 1 điểm, nhưng ván 2 người dài quá 20 vòng).
 - Tàu cướp biển chỉ được đặt trên ô biển **đã lật**.
 - Không đủ vàng thì không được đi vào ô cướp biển (không cho nợ).
 - Đuổi cướp biển là một hành động trong pha `epMove`, làm trước khi tàu đó đi.
