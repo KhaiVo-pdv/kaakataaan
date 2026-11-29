@@ -16,6 +16,7 @@ import { EP_MAPS, buildEpMap } from '../js/engine/explorersPirates/maps.js';
 import * as EpLairs from '../js/engine/explorersPirates/lairs.js';
 import * as Crews from '../js/engine/explorersPirates/crews.js';
 import * as Pirate from '../js/engine/explorersPirates/pirateShip.js';
+import * as EpMissions from '../js/engine/explorersPirates/missions.js';
 import { epScenarioId, epFlag, EP_SCENARIOS } from '../js/engine/explorersPirates/scenarios.js';
 import { epPlayersOk } from '../js/engine/expansions.js';
 import * as EpShips from '../js/engine/explorersPirates/ships.js';
@@ -3783,7 +3784,8 @@ function crewInvariants(s, tag) {
   for (const p of s.players) {
     const onShips = s.epShips.filter(x => x.owner === p.id).reduce((n, x) => n + x.cargo.filter(c => c === 'crew').length, 0);
     const inBasins = Object.keys(s.explorers.basins).filter(v => s.buildings[v].owner === p.id).reduce((n, v) => n + s.explorers.basins[v].length, 0);
-    eq(p.crewsLeft + onShips + inBasins, 9, tag + ' tripulaciones de ' + p.id);
+    const atLairs = Object.values(s.explorers.lairs || {}).reduce((n, L) => n + L.crews.filter(x => x === p.id).length + (L.left || []).filter(x => x === p.id).length, 0);
+    eq(p.crewsLeft + onShips + inBasins + atLairs, 9, tag + ' tripulaciones de ' + p.id);
   }
 }
 
@@ -3991,6 +3993,126 @@ t('E&P pirata: se retira el dueño', () => {
   s.explorers.pirate = { owner: 2, hex: Pirate.pirateHexes(s, 2)[0] };
   ok(act(s, { type: 'retirePlayer', pid: 2 }).ok);
   eq(s.explorers.pirate, null, 'su barco pirata deja el tablero');
+});
+
+// ---------- E&P: capturing lairs ----------
+// a revealed lair on a gold field with player 0's ship (carrying `cargo`) touching one of its corners
+function lairGame(cargo = ['crew', 'crew']) {
+  const s = lairsMain();
+  const bd = s.board;
+  for (const x of bd.tiles) if (x.fog) x.revealed = true;
+  for (const x of bd.sea) if (x.fog) x.revealed = true;
+  const T = bd.tiles.find(x => x.res === 'gold' && x.verts.some(v => bd.vertices[v].edges.some(e => EpShips.sailable(bd, e))));
+  EpLairs.addLair(s, T.id);
+  const v = T.verts.find(x => bd.vertices[x].edges.some(e => EpShips.sailable(bd, e)));
+  const ship = myShip(s);
+  ship.edge = bd.vertices[v].edges.find(e => EpShips.sailable(bd, e));
+  ship.cargo = [...cargo];
+  s.players[0].crewsLeft = 9 - cargo.filter(c => c === 'crew').length;
+  act(s, { type: 'epSail', pid: 0 });
+  return { s, T, ship, L: s.explorers.lairs[T.id] };
+}
+const toLair = (s, ship, hex) => act(s, { type: 'epLair', pid: ship.owner, ship: ship.id, hex });
+const endT = s => act(s, { type: 'endTurn', pid: s.current });
+
+t('E&P hangs: poner tripulación', () => {
+  const { s, T, ship, L } = lairGame();
+  const mp = EpShips.shipMp(s, ship);
+  ok(toLair(s, ship, T.id).ok);
+  eq([L.crews, ship.cargo, EpShips.shipMp(s, ship)], [[0], ['crew'], mp]);
+  ok(toLair(s, ship).ok, 'sin hex: la única guarida');
+  L.crews.push(1);
+  ship.cargo.push('crew');
+  ok(!toLair(s, ship, T.id).ok, 'máximo 3');
+  const far = lairGame(['settler']);
+  ok(!toLair(far.s, far.ship, far.T.id).ok, 'sin tripulación');
+});
+
+t('E&P hangs: conquista con varios', () => {
+  const { s, T, ship, L } = lairGame(['crew', 'crew']);
+  L.crews = [1];
+  s.players[1].crewsLeft = 8;
+  ok(toLair(s, ship, T.id).ok); ok(toLair(s, ship, T.id).ok);
+  const g = s.players.map(p => p.gold);
+  ok(endT(s).ok);
+  ok(L.captured && T.numRevealed, 'conquistada, número a la vista');
+  eq([s.players[0].gold - g[0], s.players[1].gold - g[1]], [2, 2], '2 de oro cada uno');
+  const pos = s.explorers.missions.lairs;
+  eq((pos[0] || 0) + (pos[1] || 0), 3, '1 paso cada uno + 1 el héroe');
+  eq([s.players[0].crewsLeft, s.players[1].crewsLeft], [8, 9], 'cada uno pierde una');
+  eq(L.left, [0], 'la sobrante espera junto a la guarida');
+  eq(L.crews, []);
+});
+
+t('E&P hangs: conquista en solitario y recoger', () => {
+  const { s, T, ship, L } = lairGame(['crew', 'crew']);
+  L.crews = [0];
+  s.players[0].crewsLeft = 6;
+  ok(toLair(s, ship, T.id).ok); ok(toLair(s, ship, T.id).ok);
+  ok(endT(s).ok);
+  eq(s.explorers.missions.lairs[0], 2, '1 paso + héroe');
+  eq([L.left, s.players[0].crewsLeft], [[0, 0], 7]);
+  // next own turn: pick a leftover crew up
+  s.current = 0; s.phase = 'main';
+  act(s, { type: 'epSail', pid: 0 });
+  ok(act(s, { type: 'epLoad', pid: 0, ship: ship.id, what: 'crew' }).ok);
+  eq([L.left, ship.cargo], [[0], ['crew']]);
+});
+
+t('E&P hangs: el héroe gana con más tripulaciones en empate', () => {
+  for (let k = 1; k < 40; k++) {
+    const { s, T, L } = lairGame([]);
+    L.crews = [1, 2, 2];
+    s.players[1].crewsLeft = 8; s.players[2].crewsLeft = 7;
+    s.rng.s = k;
+    endT(s);
+    const P = s.explorers.missions.lairs;
+    eq((P[1] || 0) + (P[2] || 0), 3, 'un héroe');
+    ok(L.captured);
+  }
+});
+
+t('E&P hangs: oro de la guarida conquistada', () => {
+  const { s, T, L } = lairGame([]);
+  L.captured = true;
+  T.numRevealed = true;
+  for (const k of Object.keys(s.buildings)) delete s.buildings[k];
+  s.buildings[T.verts[0]] = { owner: 0, type: 'settlement' };
+  s.buildings[T.verts[3]] = { owner: 1, type: 'harbor' };
+  const g = s.players.map(p => p.gold), res = { ...s.players[0].res };
+  s.phase = 'roll'; s.current = 0; s.config.rules.diceMode = 'balanced';
+  const d1 = Math.min(6, T.num - 1);
+  s.diceDeck = Array(7).fill([d1, T.num - d1]);
+  act(s, { type: 'roll', pid: 0 });
+  const others = h => s.board.vertices[h].hexes.some(x => x !== T.id && s.board.tiles[x].num === T.num);
+  if (others(T.verts[0]) || others(T.verts[3])) return;
+  eq([s.players[0].gold - g[0], s.players[1].gold - g[1]], [2, 2], '2 de oro por edificio, sin el oro de "sin cosecha"');
+  eq(s.players[0].res, res);
+});
+
+t('E&P hangs: puntos de misión y carta del líder', () => {
+  const s = lairsMain();
+  const vp = G.victoryPoints(s, 0, false);
+  EpMissions.advance(s, 'lairs', 0, 3);
+  eq(G.victoryPoints(s, 0, false) - vp, 1 + 1, '⌊3/2⌋ + líder');
+  EpMissions.advance(s, 'lairs', 1, 3);
+  eq(s.explorers.missionLead.lairs, 0, 'empatar no quita la carta');
+  EpMissions.advance(s, 'lairs', 1, 1);
+  eq(s.explorers.missionLead.lairs, 1, 'pasar sí');
+  eq(G.victoryPoints(epMain(), 0, false), G.victoryPoints(epMain(), 0, false), 'Tierra a la vista sin misiones');
+});
+
+t('E&P hangs: dos guaridas a la vez y jugador retirado', () => {
+  const { s, T, L } = lairGame([]);
+  const T2 = s.board.tiles.find(x => x.res === 'gold' && x.id !== T.id);
+  EpLairs.addLair(s, T2.id);
+  L.crews = [0, 0, 0];
+  s.explorers.lairs[T2.id].crews = [2, 1, 1];
+  s.players[0].crewsLeft = 6; s.players[1].crewsLeft = 7; s.players[2].crewsLeft = 8;
+  ok(act(s, { type: 'retirePlayer', pid: 2 }).ok);
+  endT(s);
+  ok(L.captured && s.explorers.lairs[T2.id].captured, 'las dos');
+  eq(s.explorers.missions.lairs[2] || 0, 0, 'el retirado no avanza');
 });
 
 

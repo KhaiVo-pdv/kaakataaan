@@ -19,6 +19,8 @@ export const CREW_COST = { ore: 1, sheep: 1 };
 export const PIRATE_TOLL = 1; // gold a ship pays to sail by the pirate (once per turn)
 export const BASIN_CAPACITY = 2; // crews a harbor settlement can hold (a waiting settler fills it)
 export const LAIR_MAX_CREWS = 3; // the 3rd crew captures a pirate lair
+export const CAPTURE_GOLD = 2; // gold for each player with a crew in a captured lair
+export const LAIR_GOLD = 2; // gold per building next to a captured lair when its number is rolled
 export const DISCOVER_GOLD_FIELD = 2; // gold for turning over a gold field (Pirate Lairs)
 
 const hidden = t => !!t && t.fog && !t.revealed;

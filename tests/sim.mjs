@@ -241,6 +241,7 @@ function check(s, where) {
     if (s.board.robber !== -1) errs.push('ladrón en Exploradores y Piratas');
     if (s.explorers.lairs) for (const v in s.buildings) if (lairBlocks(s, 'vertex', +v)) errs.push(`edificio junto a una guarida: ${v}`);
     if (s.players.some(p => p.gold < 0)) errs.push('oro negativo');
+    for (const h in s.explorers.lairs || {}) if (s.explorers.lairs[h].crews.length > 3) errs.push(`guarida con más de 3: ${h}`);
     if (s.explorers.pirate) {
       const P = s.explorers.pirate, t = s.board.sea[P.hex];
       if (!t || (t.fog && !t.revealed)) errs.push(`pirata en casilla inválida ${P.hex}`);
@@ -253,7 +254,8 @@ function check(s, where) {
       for (const p of s.players) {
         const n = s.epShips.filter(x => x.owner === p.id).reduce((k, x) => k + x.cargo.filter(c => c === 'crew').length, 0)
           + Object.keys(s.explorers.basins).filter(v => s.buildings[v] && s.buildings[v].owner === p.id).reduce((k, v) => k + s.explorers.basins[v].length, 0);
-        if (p.crewsLeft + n !== 9) errs.push(`tripulaciones de ${p.id}: ${p.crewsLeft} + ${n}`);
+        const atLairs = Object.values(s.explorers.lairs || {}).reduce((k, L) => k + L.crews.filter(x => x === p.id).length + (L.left || []).filter(x => x === p.id).length, 0);
+        if (!p.retired && p.crewsLeft + n + atLairs !== 9) errs.push(`tripulaciones de ${p.id}: ${p.crewsLeft} + ${n} + ${atLairs}`);
       }
     }
   }

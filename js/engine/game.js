@@ -14,6 +14,7 @@ import * as EpSettlers from './explorersPirates/settlers.js';
 import * as EpLairs from './explorersPirates/lairs.js';
 import * as EpCrews from './explorersPirates/crews.js';
 import * as EpPirate from './explorersPirates/pirateShip.js';
+import * as EpMissions from './explorersPirates/missions.js';
 import { TB_SCENARIOS } from './tradersBarbarians/scenarios.js';
 import * as Fish from './tradersBarbarians/fishermen.js';
 import * as Rivers from './tradersBarbarians/rivers.js';
@@ -302,6 +303,7 @@ export function victoryPoints(s, pid, hidden = true) {
   if (s.traders) vp += Traders.wagonVP(s, pid); // Traders & Barbarians: deliveries + the last wagon upgrade
   if (s.harbormaster && s.harbormaster.owner === pid) vp += HARBORMASTER_VP; // Harbormaster variant
   if (s.caravans) vp += Caravans.camelVP(s, pid); // Caravans: buildings between two camels +1
+  if (s.explorers) vp += EpMissions.missionVP(s, pid); // Explorers & Pirates: mission tracks
   return vp;
 }
 
@@ -669,6 +671,14 @@ function produce(s, sum) {
     if (t.num !== sum || t.id === bd.robber) continue;
     if (t.fog && !t.revealed) continue; // Seafarers: undiscovered fog land doesn't produce
     if (s.explorers && EpLairs.lairBlocks(s, 'tile', t.id)) continue; // Pirate Lairs: an uncaptured lair produces nothing
+    if (s.explorers && s.explorers.lairs && t.res === 'gold') { // Pirate Lairs: a captured lair pays gold coins
+      gains.epGold = gains.epGold || s.players.map(() => 0);
+      for (const v of t.verts) {
+        const b = s.buildings[v];
+        if (b && !s.players[b.owner].retired) gains.epGold[b.owner] += EpRules.LAIR_GOLD;
+      }
+      continue;
+    }
     if (s.event && s.event.id === 'drought' && s.event.res === t.res) continue;
     if (t.res === 'desert') continue;
     if (s.barbAttack && BarbAttack.isConquered(s, t.id)) continue; // Barbarian Attack: a conquered hex produces nothing
@@ -696,6 +706,14 @@ function produce(s, sum) {
       t.numRevealed = true;
       s.fx.push({ kind: 'revealTile', tile: t.id });
     }
+  }
+  if (gains.epGold) {
+    gains.epGold.forEach((n, i) => {
+      if (!n) return;
+      s.players[i].gold += n;
+      s.fx.push({ kind: 'gold', pid: i, n, what: 'lair' });
+    });
+    log(s, msg('🪙 Guaridas conquistadas: {list}.', { list: gains.epGold.map((n, i) => (n ? `@${i} +${n}` : null)).filter(Boolean).join(' · ') }));
   }
   for (const r of cardsOf(s)) {
     const receivers = gains.map((g, i) => i).filter(i => gains[i][r] > 0);
@@ -1312,7 +1330,7 @@ function afterRoll(s, sum) {
 
 // Explorers & Pirates: every player a roll gave nothing gets 1 gold
 function noHarvestGold(s, gains) {
-  const empty = s.players.filter(p => !p.retired && !Object.values(gains[p.id]).some(n => n > 0));
+  const empty = s.players.filter(p => !p.retired && !Object.values(gains[p.id]).some(n => n > 0) && !(gains.epGold && gains.epGold[p.id])); // lair gold counts as a harvest
   for (const p of empty) {
     p.gold += EpRules.NO_PRODUCTION_GOLD;
     s.fx.push({ kind: 'gold', pid: p.id, n: EpRules.NO_PRODUCTION_GOLD, what: 'noProduction' });
@@ -2845,8 +2863,20 @@ H.endTurn = (s, a) => {
   assertMain(s, a);
   if (s.caravans && startCamelVote(s)) return; // Caravans: the vote comes first, then the next turn
   if (s.barbAttack) { baBattles(s); checkWin(s); if (s.phase === 'gameOver') return; } // Barbarian Attack: knights expel barbarians
+  if (s.explorers && s.explorers.lairs && EpLairs.captureReady(s).length) { epCaptures(s); checkWin(s); if (s.phase === 'gameOver') return; } // Pirate Lairs
   advanceTurn(s);
 };
+
+// Pirate Lairs: every lair with 3 crews falls at the end of the turn
+function epCaptures(s) {
+  for (const h of EpLairs.captureReady(s)) {
+    const r = EpLairs.resolveCapture(s, h, () => 1 + randInt(s.rng, 6), (st, pid, n) => EpMissions.advance(st, 'lairs', pid, n));
+    s.fx.push({ kind: 'epCapture', hex: h, hero: r.hero, order: r.order, rolls: r.rolls });
+    s.fx.push({ kind: 'revealTile', tile: h });
+    log(s, msg('🏴‍☠️ ¡Guarida conquistada! {names} reciben {n} de oro.', { names: r.order.map(pid => '@' + pid).join(', '), n: EpRules.CAPTURE_GOLD }));
+    if (r.hero !== null) log(s, msg('🦸 @{p} es el héroe del asalto.', { p: r.hero }), r.hero);
+  }
+}
 
 // ---- Explorers & Pirates: the ship phase (third part of the turn) ----
 function epShipOf(s, a) {
@@ -2942,12 +2972,30 @@ H.epFight = (s, a) => {
   s.explorers.pirateBack = 'epMove';
   s.phase = 'epPirate';
 };
+H.epLair = (s, a) => {
+  // Pirate Lairs: one crew leaves the ship for a lair one of its ends touches (no movement cost)
+  const ship = epShipOf(s, a);
+  const spots = EpLairs.lairSpots(s, ship);
+  const h = a.hex ?? spots[0];
+  if (!spots.includes(h)) fail('Este barco no puede dejar una tripulación en esa guarida.');
+  ship.cargo.splice(ship.cargo.indexOf('crew'), 1);
+  s.explorers.lairs[h].crews.push(a.pid);
+  s.fx.push({ kind: 'epLair', pid: a.pid, hex: h });
+  log(s, msg('🪖 @{p} desembarca una tripulación en una guarida pirata ({n}/3).', { p: a.pid, n: s.explorers.lairs[h].crews.length }), a.pid);
+};
 H.epLoad = (s, a) => {
   const ship = epShipOf(s, a);
   if (a.what === 'crew') {
-    // a crew waiting in the basin of your harbor boards (no movement cost, the ship keeps going)
+    // a crew waiting in the basin of your harbor (or left at a captured lair) boards (no movement cost)
     const h = EpScenarios.epFlag(s, 'crews') ? EpCrews.crewLoadable(s, ship) : null;
-    if (h === null) fail('No hay ninguna tripulación que recoger aquí.');
+    const lair = h === null && ship.cargo.length < EpRules.SHIP_CAPACITY ? EpLairs.lairPickup(s, ship) : null;
+    if (h === null && lair === null) fail('No hay ninguna tripulación que recoger aquí.');
+    if (h === null) {
+      const left = s.explorers.lairs[lair].left;
+      left.splice(left.indexOf(a.pid), 1);
+      ship.cargo.push('crew');
+      return;
+    }
     EpCrews.takeFromBasin(s, h);
     ship.cargo.push('crew');
     return;
