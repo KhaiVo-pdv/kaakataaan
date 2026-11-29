@@ -152,7 +152,7 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     class: 'btn', 'data-testid': 'ep-fight', title: t('Tira un dado por cada barco tuyo junto al pirata que no se haya movido: con un 6 lo echas.'),
     onclick: () => dispatch({ type: 'epFight', pid: v }),
   }, t('⚔️ Echar al pirata')));
-  if (sel && st.explorers.pirate && st.explorers.pirate.owner !== v && sel.tollTurn !== st.turn && [...Ships.reachable(st, sel).keys()].some(e => Pirate.moveToll(st, sel, e) === 1)) out.push(h('small', { class: 'ep-toll' }, t('🏴‍☠️ Pasar junto al pirata cuesta 1 de oro (una vez por turno).')));
+  if (sel && st.explorers.pirate && st.explorers.pirate.owner !== v && sel.tollTurn !== st.turn && [...Ships.reachable(st, sel).keys()].some(e => Pirate.moveToll(st, sel, e) > 0)) out.push(h('small', { class: 'ep-toll' }, t('🏴‍☠️ Pasar junto al pirata cuesta 1 de oro (una vez por turno).')));
   if (sel) out.push(h('button', {
     class: 'btn', 'data-testid': 'ep-boost', disabled: sel.boosted || sel.stopped || !canAfford(st.players[v].res, BOOST_COST),
     title: t('🐑 Paga 1 lana: el barco navega 2 aristas más.'),

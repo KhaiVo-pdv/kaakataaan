@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 2: Pirate Lairs — thiết kế
 
-Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–5 đã xong (luật chơi + hình 2D/3D).** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
+Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). **Pirate Lairs đã xong (bước 1–6).** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
 
 ## Bước 1 (dữ liệu bàn cờ + lobby): đã làm
 - `scenarios.js`: `pirateLairs` đã chọn được (`ready: true`), với các cờ `startGold: 2`, `crews: true`, `lairs: true`; `landHo` có `startGold: 0`. Hàm `epFlag(s, name)` cho biết kịch bản đang chơi có cờ đó không.
@@ -50,6 +50,12 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–5
 - `explorers2d.js`: cờ đen trên ô vàng và ô số crew "🏴‍☠️ n/3"; nhãn 🪖 cho crew còn chờ ở hang đã chiếm; `cargoLabel` dùng chung cho 2D và 3D (file 2D không phụ thuộc three.js).
 - Nhãn E&P trên bàn 2D có class `nopx`, nên emoji hiện bình thường (sửa luôn lỗi 👤 không hiện từ Land Ho!). Không sửa `pixel.js` chung, để bàn 2D của các bản khác và màn hình luật giữ nguyên.
 - Kiểm tra: 2D bằng ảnh chụp không giao diện; mô hình hang dựng thử với three.js giả; hình 3D thật Khai xem trên GitHub Pages.
+
+## Bước 6 (giao diện + luật có hình): đã làm
+- `explorersHelp.js`: khối `pirateLairs` trong `SECTIONS` gồm 5 mục (bản đồ, thủy thủ, tàu cướp biển, hang, thanh nhiệm vụ). Mỗi mục có hình vẽ bằng code; hình bọc trong `.nopx` để emoji hiện được.
+- `explorersUI.missionTrack`: dải thanh nhiệm vụ ở cột bên phải (dưới ngân hàng), chỉ có trong Pirate Lairs. Mỗi người là một chấm màu ở vị trí của mình, người dẫn đầu có 👑. Ô `.ep-slot` trống thì ẩn đi, nên game gốc không bị thêm khoảng trống.
+- Dòng báo phí cống nạp chỉ hiện khi tàu đang chọn thật sự phải trả. Tàu chạm 2 hang thì mỗi hang có một nút riêng.
+- Kiểm tra: ảnh chụp không giao diện (màn hình luật, thanh nhiệm vụ, bàn game gốc không đổi); rules 235; dấu vân tay giống hệt.
 
 ## 1. Mục đích
 Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản này đưa vào phần 2 của luật cơ bản E&P: **crew, tàu cướp biển, chở crew đi đánh hang**. Kịch bản 5 cũng dùng lại phần này, nên phải viết thành module dùng chung. Mục tiêu dài hạn vẫn như cũ: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -105,7 +111,7 @@ Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản n
 3. **Tàu cướp biển:** ✅ đã xong.
 4. **Hang + thanh nhiệm vụ + điểm:** ✅ đã xong.
 5. **2D/3D:** ✅ đã xong.
-6. **HUD + luật có hình:** nút, thanh nhiệm vụ, mục mới trong `SECTIONS` của `explorersHelp.js`.
+6. **HUD + luật có hình:** ✅ đã xong.
 
 ## 8. Claude tự quyết (Khai có thể sửa)
 - **Khoang:** tàu có 2 chỗ, xếp gì cũng được (người khai hoang, crew). Ô chứa nhà cảng có 2 chỗ; người khai hoang chiếm cả 2 (giữ đúng hành vi "1 người chờ mỗi nhà cảng" của Land Ho!).

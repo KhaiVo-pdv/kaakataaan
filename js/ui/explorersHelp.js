@@ -145,7 +145,6 @@ function landHoSections() {
   ];
 }
 // ---------- Pirate Lairs pictures (wrapped in .nopx: their emoji marks stay plain emoji) ----------
-const P2 = '#3b7dd8';
 const plain = el => h('div', { class: 'nopx' }, el);
 
 // a harbor settlement with crews in its basin and a ship taking one aboard
@@ -200,12 +199,12 @@ function pirateLairsSections() {
       t('Con un 7 (después de descartar) pones tu barco pirata en una casilla de mar descubierta, lejos de la isla grande. El que había vuelve a su dueño.'),
       t('Robas 1 carta a un rival con un barco junto a él (si no tiene cartas, 1 de oro).'),
       t('Un barco que tenga que pasar por sus aristas paga {n} de oro (una vez por turno). Si hay un rodeo, va gratis.', { n: R.PIRATE_TOLL }),
-      t('⚔️ Echar al pirata: tira un dado por cada barco tuyo a su lado que no se haya movido; con un 6 lo echas y pones el tuyo.')), picPirate()),
+      t('⚔️ Echar al pirata (una vez por turno): tira un dado por cada barco tuyo a su lado que no se haya movido; con un 6 lo echas y pones el tuyo.')), picPirate()),
     section(t('4. Guaridas piratas'), li(
       t('Al descubrir un campo de oro recibes {n} de oro y aparece una guarida: nada se construye a su lado y no produce.', { n: R.DISCOVER_GOLD_FIELD }),
       t('Un barco con tripulación junto a la guarida la desembarca (🏴‍☠️ Desembarcar). Caben {n}, de cualquier jugador.', { n: R.LAIR_MAX_CREWS }),
-      t('Al terminar el turno, la guarida con {n} tripulaciones cae: cada participante recibe {g} de oro y avanza 1 en el marcador, y pierde 1 tripulación.', { n: R.LAIR_MAX_CREWS, g: R.CAPTURE_GOLD }),
-      t('Si atacan varios, tiran un dado + sus tripulaciones: el héroe avanza 1 más. Las tripulaciones que sobran esperan junto a la guarida.'),
+      t('Al terminar el turno, la guarida con {n} tripulaciones cae: cada participante recibe {g} de oro, avanza 1 en el marcador y devuelve 1 tripulación a su reserva.', { n: R.LAIR_MAX_CREWS, g: R.CAPTURE_GOLD }),
+      t('Si atacan varios, tiran un dado + sus tripulaciones: el héroe avanza 1 más. Las tripulaciones que sobran esperan junto a la guarida y su dueño puede recogerlas con un barco.'),
       t('Después el campo de oro muestra su número: cada edificio a su lado recibe {n} de oro cuando sale.', { n: R.LAIR_GOLD })), picLair()),
     section(t('5. El marcador de misión'), li(
       t('Los pasos dan puntos según la tabla.'),

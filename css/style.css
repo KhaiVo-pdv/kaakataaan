@@ -171,6 +171,7 @@ input[type=range] { width: 100%; accent-color: var(--gold); }
 @keyframes gainUp { 0% { opacity: 0; transform: translateY(10px) } 15% { opacity: 1 } 100% { opacity: 0; transform: translateY(-26px) } }
 .acting-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: blink 1s infinite; }
 @keyframes blink { 50% { opacity: .2 } }
+.side > .ep-slot:empty { display: none; } /* no gap in games without the mission track */
 .ep-mission { display: flex; align-items: center; gap: 6px; padding: 0 12px 6px; font-size: 11px; }
 .ep-mission .ep-track { display: flex; gap: 2px; flex-wrap: wrap; }
 .ep-mission .ep-cell { min-width: 16px; text-align: center; color: var(--muted); }

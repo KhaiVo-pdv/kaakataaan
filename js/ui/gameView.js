@@ -47,7 +47,7 @@ export function gameScreen(root) {
     banner: h('div', { class: 'banner jit hidden' }),
     players: h('div', { class: 'players', 'data-testid': 'players' }),
     bank: h('div', { class: 'bank-info' }),
-    mission: h('div'), // Explorers & Pirates: the mission track (Pirate Lairs)
+    mission: h('div', { class: 'ep-slot' }), // Explorers & Pirates: the mission track (Pirate Lairs); hidden when empty
     log: h('div', { class: 'log' }),
     actionbar: h('footer', { class: 'actionbar' }),
     offer: h('div'),
