@@ -241,6 +241,17 @@ function check(s, where) {
     if (s.board.robber !== -1) errs.push('ladrón en Exploradores y Piratas');
     if (s.explorers.lairs) for (const v in s.buildings) if (lairBlocks(s, 'vertex', +v)) errs.push(`edificio junto a una guarida: ${v}`);
     if (s.players.some(p => p.gold < 0)) errs.push('oro negativo');
+    if (s.explorers.basins) {
+      for (const v in s.explorers.basins) {
+        const b = s.explorers.basins[v];
+        if (!b.length || b.length > 2 || s.explorers.waiting[v] !== undefined || !s.buildings[v] || s.buildings[v].type !== 'harbor') errs.push(`puerto con tripulación inválido: ${v}`);
+      }
+      for (const p of s.players) {
+        const n = s.epShips.filter(x => x.owner === p.id).reduce((k, x) => k + x.cargo.filter(c => c === 'crew').length, 0)
+          + Object.keys(s.explorers.basins).filter(v => s.buildings[v] && s.buildings[v].owner === p.id).reduce((k, v) => k + s.explorers.basins[v].length, 0);
+        if (p.crewsLeft + n !== 9) errs.push(`tripulaciones de ${p.id}: ${p.crewsLeft} + ${n}`);
+      }
+    }
   }
   if (s.phase !== 'gameOver' && s.phase !== 'setup' && victoryPoints(s, s.current) >= R.vpTarget + (s.fishermen && s.fishermen.boot === s.current ? 1 : 0)) errs.push('ganador no detectado');
   if (s.phase === 'discard' && !Object.keys(s.pendingDiscards).length) errs.push('fase descarte vacía');

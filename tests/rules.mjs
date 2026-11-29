@@ -3771,6 +3771,45 @@ t('E&P tripulación: niebla', () => {
   eq(v.epShips.find(x => x.id === myShip(s).id).cargo, myShip(s).cargo);
 });
 
+function crewInvariants(s, tag) {
+  for (const x of s.epShips) ok(x.cargo.length <= 2, tag + ' bodega');
+  for (const v in s.explorers.basins) {
+    const b = s.explorers.basins[v];
+    ok(b.length >= 1 && b.length <= 2, tag + ' puerto ' + v);
+    ok(s.explorers.waiting[v] === undefined, tag + ' colono y tripulación juntos ' + v);
+    ok(s.buildings[v] && s.buildings[v].type === 'harbor', tag + ' no es puerto ' + v);
+  }
+  for (const p of s.players) {
+    const onShips = s.epShips.filter(x => x.owner === p.id).reduce((n, x) => n + x.cargo.filter(c => c === 'crew').length, 0);
+    const inBasins = Object.keys(s.explorers.basins).filter(v => s.buildings[v].owner === p.id).reduce((n, v) => n + s.explorers.basins[v].length, 0);
+    eq(p.crewsLeft + onShips + inBasins, 9, tag + ' tripulaciones de ' + p.id);
+  }
+}
+
+t('E&P tripulación: invariantes con jugadas al azar', () => {
+  for (let seed = 1; seed <= 4; seed++) {
+    const s = G.createGame(lairsConfig(c => { c.seed = seed; c.players = c.players.slice(0, 2 + (seed % 3)); }));
+    const rnd = (() => { let x = seed * 7919; return () => (x = (x * 48271) % 2147483647) / 2147483647; })();
+    let guard = 0, crews = 0;
+    while (s.phase !== 'gameOver' && s.round <= 30 && ++guard < 50000) {
+      const pid = s.current;
+      if (s.phase === 'main' && G.pendingActors(s).includes(pid)) {
+        give(s, pid, { ore: 1, sheep: 1 });
+        if (act(s, { type: 'build', pid, what: 'epCrew' }).ok) crews++;
+      }
+      if (s.phase === 'epMove' && G.pendingActors(s).includes(pid))
+        for (const ship of s.epShips.filter(x => x.owner === pid))
+          act(s, rnd() < 0.5 ? { type: 'epLoad', pid, ship: ship.id, what: 'crew' } : { type: 'epUnload', pid, ship: ship.id });
+      crewInvariants(s, `seed=${seed} r=${s.round}`);
+      const a = G.pendingActors(s).map(q => botAct(s, q)).find(Boolean);
+      if (!a) throw new Error('bloqueo en ' + s.phase);
+      const r = act(s, a);
+      if (!r.ok) throw new Error(JSON.stringify(a) + ' ' + r.error);
+    }
+    ok(crews > 3, `seed=${seed} se formaron tripulaciones (${crews})`);
+  }
+});
+
 
 console.log(`\n${pass} ok, ${failN} fallos`);
 process.exit(failN ? 1 : 0);

@@ -1,11 +1,15 @@
 // Explorers & Pirates: action bar buttons, board picks and player stats (called from gameView.js).
 import * as G from '../engine/game.js';
-import { HARBOR_COST, SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST } from '../engine/explorersPirates/rules.js';
+import { HARBOR_COST, SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST, CREW_COST } from '../engine/explorersPirates/rules.js';
+import * as Crews from '../engine/explorersPirates/crews.js';
+import { epFlag } from '../engine/explorersPirates/scenarios.js';
 import * as Ships from '../engine/explorersPirates/ships.js';
 import * as Settlers from '../engine/explorersPirates/settlers.js';
 import { t } from '../i18n.js';
 
 export const hasEP = st => !!st.explorers;
+// a crew can board this ship or leave it at one of your harbors
+const crewTransfer = (st, x) => epFlag(st, 'crews') && (Crews.crewLoadable(st, x) !== null || Crews.crewUnloadable(st, x) !== null);
 
 // harbor settlement + gold buttons (empty outside Explorers & Pirates)
 export function epButtons(st, v, ui, { h, rerender, costIcons, canAfford, openGold, dispatch }) {
@@ -30,6 +34,12 @@ export function epButtons(st, v, ui, { h, rerender, costIcons, canAfford, openGo
       title: t('{label} — cuesta {cost} (quedan {left})', { label: t('Colono'), cost: costIcons(SETTLER_COST), left: p.settlersLeft }) + ' · ' + t('Sube a tu barco junto al poblado portuario, o espera en el puerto.'),
       onclick: () => dispatch({ type: 'build', pid: v, what: 'epSettler' }),
     }, h('span', { class: 'bicon' }, '👤'), h('span', null, t('Colono'), h('span', { class: 'cost' }, costIcons(SETTLER_COST)))),
+    epFlag(st, 'crews') ? h('button', {
+      class: 'btn', 'data-testid': 'ep-crew',
+      disabled: !(p.crewsLeft > 0 && canAfford(p.res, CREW_COST) && Crews.crewHome(st, v)),
+      title: t('{label} — cuesta {cost} (quedan {left})', { label: t('Tripulación'), cost: costIcons(CREW_COST), left: p.crewsLeft }) + ' · ' + t('Sube a tu barco junto al poblado portuario, o espera en el puerto.'),
+      onclick: () => dispatch({ type: 'build', pid: v, what: 'epCrew' }),
+    }, h('span', { class: 'bicon' }, '🪖'), h('span', null, t('Tripulación'), h('span', { class: 'cost' }, costIcons(CREW_COST)))) : '',
     h('button', {
       class: 'btn', 'data-testid': 'ep-sail', disabled: !st.epShips.some(x => x.owner === v),
       title: t('Pasa a mover tus barcos (después ya no puedes construir ni comerciar)'),
@@ -52,7 +62,7 @@ export function epInteraction(st, v, ui, { mk, dispatch, rerender }) {
   if (!hasEP(st) || st.current !== v) return undefined;
   if (st.phase === 'epMove') {
     // tap one of your ships, then a highlighted edge (or, founding, a highlighted corner)
-    const mine = st.epShips.filter(x => x.owner === v && (Ships.shipMp(st, x) > 0 || Settlers.foundSpots(st, x).length || Settlers.loadable(st, x) !== null));
+    const mine = st.epShips.filter(x => x.owner === v && (Ships.shipMp(st, x) > 0 || Settlers.foundSpots(st, x).length || Settlers.loadable(st, x) !== null || crewTransfer(st, x)));
     const sel = mine.find(x => x.id === ui.epShip);
     if (sel && ui.epFound && Settlers.foundSpots(st, sel).length) return mk('settlement', Settlers.foundSpots(st, sel), at => {
       ui.epFound = false;
@@ -82,7 +92,9 @@ export function epInteraction(st, v, ui, { mk, dispatch, rerender }) {
 
 export function epStats(st, p, { h }) {
   if (!hasEP(st)) return [];
-  return [h('span', { title: t('Oro') }, `🪙 ${p.gold}`), h('span', { title: t('Poblados portuarios que quedan') }, `⚓ ${p.harborsLeft}`)];
+  const out = [h('span', { title: t('Oro') }, `🪙 ${p.gold}`), h('span', { title: t('Poblados portuarios que quedan') }, `⚓ ${p.harborsLeft}`)];
+  if (p.crewsLeft !== undefined) out.push(h('span', { title: t('Tripulaciones en reserva') }, `🪖 ${p.crewsLeft}`));
+  return out;
 }
 
 export function epDescribe(a) {
@@ -92,6 +104,9 @@ export function epDescribe(a) {
   if (a.type === 'epSail') return t('🧭 Pasa a mover tus barcos.');
   if (a.type === 'epMove') return t('⛵ Navega hacia las casillas boca abajo.');
   if (a.type === 'build' && a.what === 'epSettler') return t('👤 Prepara un colono.');
+  if (a.type === 'build' && a.what === 'epCrew') return t('🪖 Forma una tripulación.');
+  if (a.type === 'epLoad' && a.what === 'crew') return t('🪖 Sube una tripulación al barco.');
+  if (a.type === 'epUnload') return t('🪖 Deja una tripulación en el puerto.');
   if (a.type === 'epLoad') return t('👤 Recoge el colono que espera en tu puerto.');
   if (a.type === 'epFound') return t('🏠 Funda un poblado con el colono.');
   if (a.type === 'epBoost') return t('🐑 Paga 1 lana: el barco navega 2 aristas más.');
@@ -106,6 +121,8 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     ? (ui.epFound && Settlers.foundSpots(st, sel).length ? t('👤 Toca la esquina donde fundar el poblado') : t('⛵ Barco: {n} pasos. Toca una arista resaltada.', { n: Ships.shipMp(st, sel) }))
     : t('⛵ Toca uno de tus barcos'))];
   if (sel && Settlers.loadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id }) }, t('👤 Recoger colono')));
+  if (sel && epFlag(st, 'crews') && Crews.crewLoadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load-crew', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id, what: 'crew' }) }, t('🪖 Subir tripulación')));
+  if (sel && epFlag(st, 'crews') && Crews.crewUnloadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-unload-crew', onclick: () => dispatch({ type: 'epUnload', pid: v, ship: sel.id }) }, t('🪖 Dejar tripulación en el puerto')));
   if (sel && Settlers.foundSpots(st, sel).length) out.push(h('button', {
     class: 'btn' + (ui.epFound ? ' active' : ''), 'data-testid': 'ep-found',
     onclick: () => { ui.epFound = !ui.epFound; rerender(); },

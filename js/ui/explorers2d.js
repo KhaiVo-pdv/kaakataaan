@@ -29,12 +29,19 @@ export function drawEpShips(S, U, st, prevPieces) {
     sh.setAttribute('filter', 'url(#shadow)');
     sh.setAttribute('data-ship', ship.id);
     g.append(sh);
-    if (ship.cargo.includes('settler')) g.append(S('text', { x: p.x * U + 10, y: p.z * U - 8, 'font-size': 11, class: 'ep-cargo' }, '👤'));
+    const nCrew = ship.cargo.filter(c => c === 'crew').length;
+    const label = (ship.cargo.includes('settler') ? '👤' : '') + (nCrew ? '🪖' + (nCrew > 1 ? '×' + nCrew : '') : '');
+    if (label) g.append(S('text', { x: p.x * U + 10, y: p.z * U - 8, 'font-size': 11, class: 'ep-cargo' }, label));
   }
   // settlers waiting on a harbor settlement
   for (const v in (st.explorers && st.explorers.waiting) || {}) {
     const V = st.board.vertices[v];
     g.append(S('text', { x: V.x * U - 18, y: V.y * U - 8, 'font-size': 12, class: 'ep-waiting' }, '👤'));
+  }
+  // crews waiting in a harbor basin (scenarios with crews)
+  for (const v in (st.explorers && st.explorers.basins) || {}) {
+    const V = st.board.vertices[v], n = st.explorers.basins[v].length;
+    g.append(S('text', { x: V.x * U - 22, y: V.y * U - 8, 'font-size': 12, class: 'ep-basin' }, '🪖' + (n > 1 ? '×' + n : '')));
   }
   return { g, keys };
 }

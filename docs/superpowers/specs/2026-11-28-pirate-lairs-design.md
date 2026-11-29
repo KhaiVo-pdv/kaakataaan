@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 2: Pirate Lairs — thiết kế
 
-Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1 đã xong.** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
+Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1 và 2 đã xong.** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
 
 ## Bước 1 (dữ liệu bàn cờ + lobby): đã làm
 - `scenarios.js`: `pirateLairs` đã chọn được (`ready: true`), với các cờ `startGold: 2`, `crews: true`, `lairs: true`; `landHo` có `startGold: 0`. Hàm `epFlag(s, name)` cho biết kịch bản đang chơi có cờ đó không.
@@ -9,6 +9,14 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1 đ�
 - `explore.js`: lật trúng mỏ vàng thì nhận 2 vàng và đặt hang; số của ô vẫn bị che. Đầu ván mỗi người có 2 vàng; `p.crewsLeft = 9`.
 - Kiểm tra: rules 201, sim 540/540 (Pirate Lairs 30/30 ván kết thúc, trung bình khoảng 50 lượt); dấu vân tay Base + Seafarers + Land Ho! giống hệt.
 - Giới hạn còn lại: chưa chiếm được hang, chưa có tàu cướp biển, chưa đóng crew, màn hình luật chưa có mục Pirate Lairs, chưa vẽ hang (ô vàng hiện như một ô đất bình thường, số bị che).
+
+## Bước 2 (crew): đã làm
+- `crews.js`: ô chứa nhà cảng ở `s.explorers.basins[v] = ['crew', ...]` (chỉ có ở kịch bản có crew; Land Ho! không đổi). `harborRoom`: mỗi nhà cảng chứa 1 người khai hoang hoặc tối đa 2 crew. Có `crewHome`, `crewLoadable`, `crewUnloadable`.
+- `game.js`: `build {what:'epCrew'}` (1 quặng + 1 len), `epLoad {what:'crew'}`, `epUnload` (không tốn bước, tàu không dừng). `settlerHome` không cho người khai hoang chờ ở nhà cảng đang có crew.
+- UI: nút 🪖 Thủy thủ, nút lên/xuống tàu trong thanh đi tàu, 🪖 số crew còn lại trong thẻ người chơi; 2D có nhãn 🪖 (xem lỗi bên dưới).
+- Bot chưa đóng crew (bước 4 mới cần).
+- Kiểm tra: rules 214, sim 540/540, dấu vân tay giống hệt.
+- **Lỗi có sẵn, không thuộc bước 2:** ở giao diện pixel, emoji trong nhãn SVG của bàn 2D bị đổi thành `<img>`, nên không hiện. Vì vậy 👤 (người khai hoang, từ Land Ho!) và 🪖 trên bàn 2D đều không thấy. Để sau.
 
 ## 1. Mục đích
 Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản này đưa vào phần 2 của luật cơ bản E&P: **crew, tàu cướp biển, chở crew đi đánh hang**. Kịch bản 5 cũng dùng lại phần này, nên phải viết thành module dùng chung. Mục tiêu dài hạn vẫn như cũ: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -60,7 +68,7 @@ Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản n
 
 ## 7. Các bước (mỗi bước: đề xuất → Khai OK → code → test → reviewer → commit + push)
 1. **Dữ liệu bàn cờ + lobby:** ✅ đã xong.
-2. **Crew:** gộp khoang tàu và ô chứa thành một cách tính (Land Ho! không đổi), đóng/chở/chuyển crew, bot.
+2. **Crew:** ✅ đã xong.
 3. **Tàu cướp biển:** ra 7, cướp, cống nạp, đuổi; bot.
 4. **Hang + thanh nhiệm vụ + điểm:** đặt crew, chiếm hang, anh hùng, vàng từ ô vàng; bot và cân bằng bằng mô phỏng.
 5. **2D/3D:** crew, tàu cướp biển, hang, ô vàng.
