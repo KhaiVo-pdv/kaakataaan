@@ -82,6 +82,13 @@
   box-shadow: 0 0 0 3px var(--ink), 3px 4px 0 3px rgba(20, 10, 4, .35);
 }
 
+/* Pirate Lairs mission track: a paper slip like the bank */
+.game.wood-table .ep-mission {
+  margin: 8px 6px 4px; padding: 5px 10px; background: var(--wood-paper-2); color: var(--wood-text);
+  box-shadow: 0 0 0 3px var(--ink), 3px 4px 0 3px rgba(20, 10, 4, .35);
+}
+.game.wood-table .ep-mission .ep-cell { color: var(--wood-text); }
+
 /* log: a paper sheet */
 .game.wood-table .log {
   margin: 4px 6px 8px; background: var(--wood-paper); color: var(--wood-text);

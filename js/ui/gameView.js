@@ -47,6 +47,7 @@ export function gameScreen(root) {
     banner: h('div', { class: 'banner jit hidden' }),
     players: h('div', { class: 'players', 'data-testid': 'players' }),
     bank: h('div', { class: 'bank-info' }),
+    mission: h('div'), // Explorers & Pirates: the mission track (Pirate Lairs)
     log: h('div', { class: 'log' }),
     actionbar: h('footer', { class: 'actionbar' }),
     offer: h('div'),
@@ -70,7 +71,7 @@ export function gameScreen(root) {
   // 'wood-table': the wooden-table look shared with the main menu (css/game-table.css)
   root.append(h('div', { class: 'game screen wood-table', 'data-testid': 'game-screen' },
     topbar,
-    h('main', { class: 'game-main' }, boardWrap, h('aside', { class: 'side', 'data-testid': 'side' }, els.players, els.bank, els.log)),
+    h('main', { class: 'game-main' }, boardWrap, h('aside', { class: 'side', 'data-testid': 'side' }, els.players, els.bank, els.mission, els.log)),
     els.actionbar), els.overlay, els.pass);
   ui = {
     els, pick: null, modal: null, draft: null, unlockedFor: null, rolledAt: 0, rolled: null,
@@ -886,6 +887,7 @@ function renderPlayers(st, v) {
   clear(ui.els.bank).append(h('span', null, '🏦'), ...CK.cardList(st).map(r => h('span', { title: t(TILE_INFO[r].name) }, `${TILE_INFO[r].icon}${st.bank[r]}`)), ...(CK.hasCK(st) ? CK.progressDecks(st, h) : BaUI.hasBA(st) ? BaUI.baBankInfo(st, { h }) : TrUI.hasTraders(st) ? TrUI.tradersBankInfo(st, { h }) : [h('span', { title: t('Cartas de desarrollo restantes') }, `🃏${st.devDeck.length}`)]),
     h('span', { title: t('Meta') },`🏆 ${st.config.rules.vpTarget}`));
   sync(ui.els.barb, CK.barbarianHud(st, h) || ''); // Cities & Knights
+  sync(ui.els.mission, EpUI.missionTrack(st, { h }) || ''); // Explorers & Pirates: Pirate Lairs mission track
 }
 
 function renderLog(st) {

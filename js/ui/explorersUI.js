@@ -137,7 +137,11 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     ? (ui.epFound && Settlers.foundSpots(st, sel).length ? t('👤 Toca la esquina donde fundar el poblado') : t('⛵ Barco: {n} pasos. Toca una arista resaltada.', { n: Ships.shipMp(st, sel) }))
     : t('⛵ Toca uno de tus barcos'))];
   if (sel && Settlers.loadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id }) }, t('👤 Recoger colono')));
-  if (sel && Lairs.lairSpots(st, sel).length) out.push(h('button', { class: 'btn', 'data-testid': 'ep-lair', title: t('La 3ª tripulación conquista la guarida al terminar el turno.'), onclick: () => dispatch({ type: 'epLair', pid: v, ship: sel.id, hex: Lairs.lairSpots(st, sel)[0] }) }, t('🏴‍☠️ Desembarcar en la guarida')));
+  if (sel) { // one button per lair this ship touches (normally one)
+    const spots = Lairs.lairSpots(st, sel);
+    for (const hex of spots) out.push(h('button', { class: 'btn', 'data-testid': 'ep-lair', 'data-hex': hex, title: t('La 3ª tripulación conquista la guarida al terminar el turno.'), onclick: () => dispatch({ type: 'epLair', pid: v, ship: sel.id, hex }) },
+      t('🏴‍☠️ Desembarcar en la guarida') + (spots.length > 1 ? ` (${st.explorers.lairs[hex].crews.length}/3)` : '')));
+  }
   if (sel && epFlag(st, 'crews') && crewPickup(st, sel)) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load-crew', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id, what: 'crew' }) }, t('🪖 Subir tripulación')));
   if (sel && epFlag(st, 'crews') && Crews.crewUnloadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-unload-crew', onclick: () => dispatch({ type: 'epUnload', pid: v, ship: sel.id }) }, t('🪖 Dejar tripulación en el puerto')));
   if (sel && Settlers.foundSpots(st, sel).length) out.push(h('button', {
@@ -148,7 +152,7 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     class: 'btn', 'data-testid': 'ep-fight', title: t('Tira un dado por cada barco tuyo junto al pirata que no se haya movido: con un 6 lo echas.'),
     onclick: () => dispatch({ type: 'epFight', pid: v }),
   }, t('⚔️ Echar al pirata')));
-  if (sel && st.explorers.pirate && st.explorers.pirate.owner !== v && sel.tollTurn !== st.turn) out.push(h('small', { class: 'ep-toll' }, t('🏴‍☠️ Pasar junto al pirata cuesta 1 de oro (una vez por turno).')));
+  if (sel && st.explorers.pirate && st.explorers.pirate.owner !== v && sel.tollTurn !== st.turn && [...Ships.reachable(st, sel).keys()].some(e => Pirate.moveToll(st, sel, e) === 1)) out.push(h('small', { class: 'ep-toll' }, t('🏴‍☠️ Pasar junto al pirata cuesta 1 de oro (una vez por turno).')));
   if (sel) out.push(h('button', {
     class: 'btn', 'data-testid': 'ep-boost', disabled: sel.boosted || sel.stopped || !canAfford(st.players[v].res, BOOST_COST),
     title: t('🐑 Paga 1 lana: el barco navega 2 aristas más.'),
@@ -177,4 +181,15 @@ export function epFx(st, f, v, { toast }) {
   if (f.kind !== 'epDiscover') return false;
   if (f.pid === v && f.sea === undefined) toast(f.got ? t('🧭 ¡Tierra nueva! +1 recurso') : t('🧭 ¡Tierra nueva!'), 'good');
   return true;
+}
+
+// Pirate Lairs: the mission track for the side panel (null outside it)
+export function missionTrack(st, { h }) {
+  if (!hasEP(st) || !st.explorers.missions) return null;
+  const M = st.explorers.missions.lairs, lead = st.explorers.missionLead.lairs;
+  const top = Math.max(9, ...Object.values(M)) + 1;
+  const cells = Array.from({ length: top + 1 }, (_, n) => h('div', { class: 'ep-cell' },
+    h('small', null, n ? String(n) : '·'),
+    h('div', { class: 'ep-dots' }, st.players.filter(p => !p.retired && (M[p.id] || 0) === n).map(p => h('span', { class: 'ep-dot', title: p.name + (lead === p.id ? ' 👑' : ''), style: { background: p.color } }, lead === p.id ? '👑' : '')))));
+  return h('div', { class: 'ep-mission', 'data-testid': 'ep-mission', title: t('Casillas en el marcador de misión (puntos)') }, h('b', null, '🏴‍☠️'), h('div', { class: 'ep-track' }, cells));
 }

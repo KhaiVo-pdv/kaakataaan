@@ -1,11 +1,12 @@
 // Explorers & Pirates rules screen: short sections, each with a small picture drawn in code (SVG),
 // reusing the Seafarers rules layout and diagram helpers. One block of sections per scenario;
-// only the playable scenarios get one (Land Ho! for now).
+// only the playable scenarios get one (Land Ho!, Pirate Lairs).
 import { h, s as S } from './dom.js';
 import { TILE_INFO } from '../engine/constants.js';
 import { generateBoard } from '../engine/board.js';
 import { defaultConfig } from '../engine/config.js';
 import { EP_SCENARIOS } from '../engine/explorersPirates/scenarios.js';
+import { trackVP } from '../engine/explorersPirates/missions.js';
 import * as R from '../engine/explorersPirates/rules.js';
 import { GOLD_PER_RESOURCE, GOLD_BUYS_PER_TURN } from '../engine/tradersBarbarians/rivers.js';
 import { diagram, mid, panel } from './seafarersHelp.js'; // also brings the .sf-help layout styles
@@ -143,7 +144,76 @@ function landHoSections() {
       t('Consejo: lleva colonos pronto a las tierras nuevas; los poblados portuarios dan {vp} puntos.', { vp: R.HARBOR_VP })), []),
   ];
 }
-const SECTIONS = { landHo: landHoSections };
+// ---------- Pirate Lairs pictures (wrapped in .nopx: their emoji marks stay plain emoji) ----------
+const P2 = '#3b7dd8';
+const plain = el => h('div', { class: 'nopx' }, el);
+
+// a harbor settlement with crews in its basin and a ship taking one aboard
+function picCrews() {
+  const hexes = [[0, 0, 'ore'], [-1, 0, 'sheep'], [1, -1, 'sea'], [1, 0, 'sea'], [2, -1, 'sea']];
+  return plain(diagram({
+    hexes, width: 200, houses: [[[0, 0, 0], ME]], ships: [[[0, 0, 0], ME]],
+    marks: [{ at: [0, 0, 0], text: '⚓', size: 14, dx: -2, dy: -16 }, { at: [0, 0, 0], text: '🪖🪖', size: 13, dx: -32, dy: 6 }, { ...mid([0, 0, 0]), text: '🪖', size: 13, dx: 20, dy: -12 }],
+  }));
+}
+
+// the pirate ship on a sea hex: its six routes cost a toll; a ship next to it may fight
+function picPirate() {
+  const hexes = [[0, 0, 'sea'], [1, 0, 'sea'], [-1, 0, 'sea'], [0, -1, 'sea'], [1, -1, 'sea'], [0, 1, 'sea'], [-1, 1, 'sea']];
+  const routes = [0, 1, 2, 3, 4, 5].map(i => [0, 0, i]);
+  return plain(diagram({
+    hexes, width: 200, pirate: [0, 0], blocked: routes, ships: [[[1, 0, 3], ME]],
+    marks: [{ x: 0, y: 70, text: `−${R.PIRATE_TOLL}🪙`, size: 16, color: '#ffcd75' }, { ...mid([1, 0, 3]), text: '🎲 6 ⚔️', size: 13, dx: 34, dy: -8, color: '#a7f070' }],
+  }));
+}
+
+// a lair with crews on it: before (2/3) and after the third crew captures it
+function picLair() {
+  const hexes = [[0, 0, 'gold'], [1, -1, 'sea'], [1, 0, 'sea'], [-1, 1, 'wheat']];
+  const before = diagram({ hexes, width: 180, ships: [[[0, 0, 0], ME]], marks: [{ x: 16, y: -14, text: '🏴‍☠️', size: 22 }, { x: 0, y: 30, text: '2/3', size: 16, color: '#ffcd75' }] });
+  const after = diagram({ hexes, width: 180, ships: [[[0, 0, 0], ME]], marks: [{ x: 18, y: -12, text: '6', size: 22, color: '#ffcd75' }, { x: 0, y: 32, text: `+${R.CAPTURE_GOLD}🪙 +1`, size: 14, color: '#a7f070' }] });
+  return h('div', { class: 'sf-pair' }, panel(plain(before), t('2 tripulaciones en la guarida')), panel(plain(after), t('La 3ª la conquista al terminar el turno'), true));
+}
+
+// the mission track: points per step and the leader card
+function picTrack() {
+  const steps = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+  return h('div', { class: 'ep-track-help nopx' },
+    h('div', { class: 'ep-track-row' }, h('b', null, '🏴‍☠️'), ...steps.map(n => h('span', null, String(n)))),
+    h('div', { class: 'ep-track-row' }, h('b', null, '★'), ...steps.map(n => h('span', { class: 'vp' }, String(trackVP(n))))),
+    h('div', { class: 'ep-track-lead' }, t('👑 +1 punto para quien va más lejos')));
+}
+
+function pirateLairsSections() {
+  const sc = EP_SCENARIOS.pirateLairs;
+  return [
+    section(t('1. El mapa y el comienzo'), li(
+      t('Gana quien llega primero a {vp} puntos.', { vp: sc.vp }),
+      t('Se empieza como en Tierra a la vista, en la isla grande, y cada uno con {n} de oro.', { n: sc.startGold }),
+      t('En las dos tierras desconocidas hay {n} campos de oro: esconden guaridas piratas.', { n: 6 }),
+      t('Barcos, descubrir, colonos, poblados portuarios y oro funcionan como en Tierra a la vista (arriba).')), mapThumb('pirateLairs')),
+    section(t('2. Tripulaciones'), li(
+      t('Una tripulación 🪖 cuesta {cost}. Cada jugador tiene {n}.', { cost: cost(R.CREW_COST), n: R.CREW_PIECES }),
+      t('Sube a tu barco junto a tu poblado portuario o espera en su puerto. Un puerto guarda 1 colono o {n} tripulaciones.', { n: R.BASIN_CAPACITY }),
+      t('En el paso de navegar, un barco junto a tu puerto sube o deja tripulaciones gratis. Solo viajan en tus barcos.')), picCrews()),
+    section(t('3. El barco pirata'), li(
+      t('Con un 7 (después de descartar) pones tu barco pirata en una casilla de mar descubierta, lejos de la isla grande. El que había vuelve a su dueño.'),
+      t('Robas 1 carta a un rival con un barco junto a él (si no tiene cartas, 1 de oro).'),
+      t('Un barco que tenga que pasar por sus aristas paga {n} de oro (una vez por turno). Si hay un rodeo, va gratis.', { n: R.PIRATE_TOLL }),
+      t('⚔️ Echar al pirata: tira un dado por cada barco tuyo a su lado que no se haya movido; con un 6 lo echas y pones el tuyo.')), picPirate()),
+    section(t('4. Guaridas piratas'), li(
+      t('Al descubrir un campo de oro recibes {n} de oro y aparece una guarida: nada se construye a su lado y no produce.', { n: R.DISCOVER_GOLD_FIELD }),
+      t('Un barco con tripulación junto a la guarida la desembarca (🏴‍☠️ Desembarcar). Caben {n}, de cualquier jugador.', { n: R.LAIR_MAX_CREWS }),
+      t('Al terminar el turno, la guarida con {n} tripulaciones cae: cada participante recibe {g} de oro y avanza 1 en el marcador, y pierde 1 tripulación.', { n: R.LAIR_MAX_CREWS, g: R.CAPTURE_GOLD }),
+      t('Si atacan varios, tiran un dado + sus tripulaciones: el héroe avanza 1 más. Las tripulaciones que sobran esperan junto a la guarida.'),
+      t('Después el campo de oro muestra su número: cada edificio a su lado recibe {n} de oro cuando sale.', { n: R.LAIR_GOLD })), picLair()),
+    section(t('5. El marcador de misión'), li(
+      t('Los pasos dan puntos según la tabla.'),
+      t('Quien va más lejos tiene la carta 👑 (+1 punto); hay que adelantarle para quitársela.'),
+      t('Consejo: ataca con otros jugadores; todos cobran, pero solo uno es el héroe.')), picTrack()),
+  ];
+}
+const SECTIONS = { landHo: landHoSections, pirateLairs: pirateLairsSections };
 
 export function showExplorersHelp() {
   const close = () => ov.remove();
@@ -168,6 +238,11 @@ const CSS = `
 .sf-help .ep-step { width: 88px; min-height: 64px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center; font-size: .8em; padding: 4px; border-radius: 8px; background: #2b2f45; border: 2px solid #ffcd75; }
 .sf-help .ep-step-icon { font-size: 1.6em; }
 .sf-help .ep-help-scen { margin: 14px 0 0; color: var(--accent, #ffcd75); }
+.sf-help .ep-track-help { display: flex; flex-direction: column; gap: 4px; font-size: .85em; }
+.sf-help .ep-track-row { display: flex; gap: 3px; }
+.sf-help .ep-track-row > * { width: 24px; text-align: center; padding: 3px 0; border-radius: 4px; background: #2b2f45; border: 2px solid #1a1c2c; }
+.sf-help .ep-track-row .vp { color: #ffcd75; font-weight: 700; }
+.sf-help .ep-track-lead { margin-top: 4px; }
 `;
 if (globalThis.document && !document.getElementById('ep-help-css')) {
   const st = document.createElement('style');
