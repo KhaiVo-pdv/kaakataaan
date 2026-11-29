@@ -4053,7 +4053,7 @@ t('E&P hangs: conquista en solitario y recoger', () => {
   s.players[0].crewsLeft = 6;
   ok(toLair(s, ship, T.id).ok); ok(toLair(s, ship, T.id).ok);
   ok(endT(s).ok);
-  eq(s.explorers.missions.lairs[0], 2, '1 paso + héroe');
+  eq(s.explorers.missions.lairs[0], 1, 'en solitario: 1 paso, sin héroe');
   eq([L.left, s.players[0].crewsLeft], [[0, 0], 7]);
   // next own turn: pick a leftover crew up
   s.current = 0; s.phase = 'main';
@@ -4136,7 +4136,7 @@ t('E&P hangs: los bots conquistan guaridas', () => {
       caps += Object.values(s.explorers.lairs).filter(L => L.captured).length;
       const steps = Object.values(s.explorers.missions.lairs).reduce((a, b) => a + b, 0);
       const mine = Object.values(s.explorers.lairs).filter(L => L.captured).length;
-      ok(steps >= 2 * mine, `n=${n} seed=${seed} pasos ${steps} para ${mine} conquistas`);
+      ok(steps >= mine, `n=${n} seed=${seed} pasos ${steps} para ${mine} conquistas`);
       heroes += mine;
     }
   ok(caps >= 12 && heroes === caps, `conquistas ${caps}, héroes ${heroes}`);

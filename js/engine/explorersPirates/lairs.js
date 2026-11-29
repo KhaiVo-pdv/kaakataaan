@@ -62,7 +62,8 @@ export function resolveCapture(s, h, die, advance) {
     s.players[pid].gold += CAPTURE_GOLD;
     advance(s, pid, 1);
   }
-  // the hero: die + own crews; ties -> more crews; still tied -> roll again (capped)
+  // the hero (only with 2+ attackers): die + own crews; ties -> more crews; still tied -> roll again
+  // (capped at 10 rolls, then the first of them in turn order from the current player)
   let tied = order, rolls = {};
   for (let k = 0; k < 10 && tied.length > 1; k++) {
     rolls = Object.fromEntries(tied.map(pid => [pid, die() + count(pid)]));
@@ -71,7 +72,7 @@ export function resolveCapture(s, h, die, advance) {
     const most = Math.max(...tied.map(count));
     tied = tied.filter(pid => count(pid) === most);
   }
-  const hero = tied.length ? tied[0] : null;
+  const hero = order.length > 1 && tied.length ? tied[0] : null; // a solo attacker gets no hero step
   if (hero !== null) advance(s, hero, 1);
   const left = [...L.crews];
   for (const pid of order) {

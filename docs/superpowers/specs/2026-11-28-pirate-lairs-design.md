@@ -28,16 +28,16 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–4
 
 ## Bước 4 (hang, thanh nhiệm vụ, điểm, cân bằng): đã làm
 - `lairs.js`: `lairSpots`, `lairPickup`, `captureReady`, `resolveCapture`. `missions.js`: `advance`, `missionVP`, `trackVP`.
-- `game.js`: `epLair {ship, hex}` (đưa 1 crew lên hang, không tốn bước). Hết lượt thì hang đủ 3 crew bị chiếm: mỗi người góp crew nhận 2 vàng và tiến 1 ô; anh hùng (xúc xắc + số crew, hòa thì ai nhiều crew hơn, vẫn hòa thì đổ lại, tối đa 10 lần) tiến thêm 1 ô; mỗi người mất 1 crew (về kho); crew còn lại đứng cạnh hang (`left`), tàu ghé đón được bằng `epLoad crew`; số của ô được lật. Hang đã chiếm: ra số thì mỗi nhà sát ô nhận 2 vàng (tính là có thu hoạch).
+- `game.js`: `epLair {ship, hex}` (đưa 1 crew lên hang, không tốn bước). Hết lượt thì hang đủ 3 crew bị chiếm: mỗi người góp crew nhận 2 vàng và tiến 1 ô; anh hùng (chỉ khi có từ 2 người góp crew; xúc xắc + số crew, hòa thì ai nhiều crew hơn, vẫn hòa thì đổ lại, tối đa 10 lần rồi lấy người đầu tiên tính từ người đang đi) tiến thêm 1 ô; đánh một mình chỉ tiến 1 ô; mỗi người mất 1 crew (về kho); crew còn lại đứng cạnh hang (`left`), tàu ghé đón được bằng `epLoad crew`; số của ô được lật. Hang đã chiếm: ra số thì mỗi nhà sát ô nhận 2 vàng (tính là có thu hoạch).
 - **Điểm nhiệm vụ (đã chỉnh sau khi cân bằng):** `trackVP = round(2 × số ô / 3)` (1,1,2,3,3,4… điểm cho 1,2,3,4,5,6… ô), cộng lá thưởng +1 cho người đi xa nhất.
 - **Ghế xuất phát riêng cho Pirate Lairs:** `{2:[5,3], 3:[2,0,3], 4:[1,2,3,0]}` (các cặp ghế 0–4, 2–5, 3–4 đè lên nhau nên không dùng chung). Hàng cuối của vùng Nam được đối xứng với hàng đầu của vùng Bắc.
 - Kết quả cân bằng (bot normal, mỗi số người chơi 100+ ván, kết quả dao động khá nhiều giữa các bộ seed):
 
   | Số người | Vòng/ván | Điểm nhiệm vụ của người thắng | Tỉ lệ thắng theo ghế |
   |---|---|---|---|
-  | 2 | ~19 | ~4,3 | khoảng 44/56 |
-  | 3 | ~16 | ~3,8 | khoảng 32/30/38 |
-  | 4 | ~15 | ~3,3 | khoảng 20/17/32/31 |
+  | 2 | ~19,6 | ~3,8 | khoảng 46/54 |
+  | 3 | ~16,6 | ~3,7 | khoảng 33/29/38 |
+  | 4 | ~15,3 | ~3,4 | khoảng 20/15/34/31 |
 
   Trung bình chiếm khoảng 3–3,7 trên 6 hang mỗi ván.
 - Bot: đóng crew khi có hang đang mở, chở crew tới hang, đặt crew lên hang, đón crew từ ô chứa hoặc từ hang đã chiếm.
