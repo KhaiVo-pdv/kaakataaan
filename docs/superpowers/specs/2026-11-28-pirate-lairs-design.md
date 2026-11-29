@@ -16,7 +16,7 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–5
 - UI: nút 🪖 Thủy thủ, nút lên/xuống tàu trong thanh đi tàu, 🪖 số crew còn lại trong thẻ người chơi; 2D có nhãn 🪖 (xem lỗi bên dưới).
 - Bot chưa đóng crew (bước 4 mới cần).
 - Kiểm tra: rules 214, sim 540/540, dấu vân tay giống hệt.
-- ~~Lỗi emoji trong nhãn SVG của bàn 2D~~: đã sửa ở bước 5.
+- ~~Lỗi emoji trong nhãn SVG của bàn 2D~~: đã sửa cho nhãn E&P ở bước 5. Bàn 2D của các bản khác vẫn còn lỗi này.
 
 ## Bước 3 (tàu cướp biển): đã làm
 - `pirateShip.js`: `pirateHexes`, `pirateRoutes`, `pirateVictims`, `robPirate`, `moveToll`/`moveCost`, `battleReady`. Trạng thái `s.explorers.pirate = { owner, hex } | null`.
@@ -48,7 +48,7 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–5
 - `explorers3d.js` (mới): `makeLair()`, gồm sàn gỗ, túp lều mái tối, cột cờ, cờ đen đầu lâu và thùng gỗ.
 - `board3d.js`: tàu cướp biển dùng mô hình của Seafarers, đặt ở `st.explorers.pirate.hex`; hang chưa chiếm có mô hình và nhãn "🏴‍☠️ n/3"; hang đã chiếm hiện nhãn 🪖 nếu còn crew chờ; tàu có nhãn hàng `cargoLabel` (👤, 🪖, 🪖×2); ô chứa nhà cảng có nhãn 🪖. Điều kiện vẽ lại có thêm `pirate`, `lairs` và nội dung khoang tàu.
 - `explorers2d.js`: cờ đen trên ô vàng và ô số crew "🏴‍☠️ n/3"; nhãn 🪖 cho crew còn chờ ở hang đã chiếm; `cargoLabel` dùng chung cho 2D và 3D (file 2D không phụ thuộc three.js).
-- `pixel.js`: bỏ qua chữ trong SVG. Nhờ vậy emoji trên bàn 2D hiện lại (sửa luôn lỗi 👤 không hiện từ Land Ho!).
+- Nhãn E&P trên bàn 2D có class `nopx`, nên emoji hiện bình thường (sửa luôn lỗi 👤 không hiện từ Land Ho!). Không sửa `pixel.js` chung, để bàn 2D của các bản khác và màn hình luật giữ nguyên.
 - Kiểm tra: 2D bằng ảnh chụp không giao diện; mô hình hang dựng thử với three.js giả; hình 3D thật Khai xem trên GitHub Pages.
 
 ## 1. Mục đích

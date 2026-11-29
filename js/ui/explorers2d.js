@@ -36,13 +36,14 @@ export function drawEpShips(S, U, st, prevPieces) {
     sh.setAttribute('data-ship', ship.id);
     g.append(sh);
     const label = cargoLabel(ship.cargo);
-    if (label) g.append(S('text', { x: p.x * U + 10, y: p.z * U - 8, 'font-size': 11, class: 'ep-cargo' }, label));
+    if (label) g.append(S('text', { x: p.x * U + 10, y: p.z * U - 8, 'font-size': 11, class: 'ep-cargo nopx' }, label));
   }
   // settlers waiting on a harbor settlement
   for (const v in (st.explorers && st.explorers.waiting) || {}) {
     const V = st.board.vertices[v];
-    g.append(S('text', { x: V.x * U - 18, y: V.y * U - 8, 'font-size': 12, class: 'ep-waiting' }, '👤'));
+    g.append(S('text', { x: V.x * U - 18, y: V.y * U - 8, 'font-size': 12, class: 'ep-waiting nopx' }, '👤'));
   }
+  // (labels carry .nopx: the pixel-emoji pass would turn their emoji into <img>, which SVG text can't show)
   // pirate lairs: a black flag on the gold field with the crews landed so far (Pirate Lairs)
   for (const h in (st.explorers && st.explorers.lairs) || {}) {
     const L = st.explorers.lairs[h], t = st.board.tiles[h];
@@ -51,16 +52,16 @@ export function drawEpShips(S, U, st, prevPieces) {
     if (!L.captured) {
       // a black flag above the number token, the crews landed so far on a dark pill below it
       const fl = S('g', { class: 'ep-lair', 'data-lair': h, filter: 'url(#shadow)' });
-      const f = S('g', { transform: `translate(${x + 0.06 * U},${y - 0.5 * U}) scale(${U / 40})` });
+      const f = S('g', { transform: `translate(${x + 0.42 * U},${y - 0.3 * U}) scale(${U / 40})` });
       f.append(S('line', { x1: -8, y1: 10, x2: -8, y2: -16, stroke: '#3b2a1c', 'stroke-width': 2.5 }));
       f.append(S('path', { d: 'M-7,-16 L14,-11 L-7,-5 Z', fill: '#111114', stroke: '#000', 'stroke-width': 1 }));
       f.append(S('circle', { cx: -1, cy: -11, r: 2.4, fill: '#f2efe6' }));
       fl.append(f);
-      fl.append(S('rect', { x: x - 0.32 * U, y: y + 0.42 * U, width: 0.64 * U, height: 0.3 * U, rx: 0.15 * U, fill: '#111114', stroke: '#f2efe6', 'stroke-width': 2 }));
-      fl.append(S('text', { x, y: y + 0.64 * U, 'font-size': 0.24 * U, 'font-weight': 700, 'text-anchor': 'middle', class: 'ep-lair-count', fill: '#f2efe6' }, `🏴‍☠️${L.crews.length}/3`));
+      fl.append(S('rect', { x: x - 0.36 * U, y: y + 0.47 * U, width: 0.72 * U, height: 0.3 * U, rx: 0.15 * U, fill: '#111114', stroke: '#f2efe6', 'stroke-width': 2 }));
+      fl.append(S('text', { x, y: y + 0.69 * U, 'font-size': 0.22 * U, 'font-weight': 700, 'text-anchor': 'middle', class: 'ep-lair-count nopx', fill: '#f2efe6' }, `🏴‍☠️${L.crews.length}/3`));
       g.append(fl);
     } else if ((L.left || []).length) {
-      g.append(S('text', { x, y: y + 26, 'font-size': 12, 'text-anchor': 'middle', class: 'ep-lair-left' }, '🪖' + (L.left.length > 1 ? '×' + L.left.length : '')));
+      g.append(S('text', { x, y: y + 26, 'font-size': 12, 'text-anchor': 'middle', class: 'ep-lair-left nopx' }, '🪖' + (L.left.length > 1 ? '×' + L.left.length : '')));
     }
   }
   // the pirate ship (scenarios with crews): drawn like the Seafarers pirate
@@ -74,7 +75,7 @@ export function drawEpShips(S, U, st, prevPieces) {
   // crews waiting in a harbor basin (scenarios with crews)
   for (const v in (st.explorers && st.explorers.basins) || {}) {
     const V = st.board.vertices[v], n = st.explorers.basins[v].length;
-    g.append(S('text', { x: V.x * U - 22, y: V.y * U - 8, 'font-size': 12, class: 'ep-basin' }, '🪖' + (n > 1 ? '×' + n : '')));
+    g.append(S('text', { x: V.x * U - 22, y: V.y * U - 8, 'font-size': 12, class: 'ep-basin nopx' }, '🪖' + (n > 1 ? '×' + n : '')));
   }
   return { g, keys };
 }

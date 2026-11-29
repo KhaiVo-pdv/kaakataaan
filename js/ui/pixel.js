@@ -429,13 +429,12 @@ function jitterize(root) {
   }
 }
 
-// Replace every emoji inside `root` by its pixel-art sprite (not inside SVG: an <img> can't live in an
-// SVG <text>, so labels on the flat board keep the plain emoji).
+// Replace every emoji inside `root` by its pixel-art sprite.
 export function pixelize(root) {
   if (!root) return;
   if (root.querySelectorAll) jitterize(root);
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: n => (n.parentNode && n.parentNode.closest && !n.parentNode.closest('input,textarea,select,option,.nopx,svg') && EMOJI_TEST.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    acceptNode: n => (n.parentNode && n.parentNode.closest && !n.parentNode.closest('input,textarea,select,option,.nopx') && EMOJI_TEST.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
   });
   const nodes = [];
   while (walker.nextNode()) nodes.push(walker.currentNode);
