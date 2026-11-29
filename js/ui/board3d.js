@@ -24,7 +24,8 @@ import { pxIcon } from './pixel.js';
 import { flagCanvas } from './flag.js';
 import { Dice3D, diceFlyMs } from './dice3d.js';
 import { makeShip, makePirate, makeCloud, shipPose, piratePose } from './seafarers3d.js';
-import { epShipSpot } from './explorers2d.js';
+import { epShipSpot, cargoLabel } from './explorers2d.js';
+import { makeLair } from './explorers3d.js';
 import { makeStyledBuilding, makeStyledMetro, makeStyledWall } from './pieceStyles3d.js';
 import { buildToonIsland, toonField, makeToonHouse, makeToonRoad, makeToonRobber, makeToonBoat, TOON_HOUSE_SCALE } from './toonBoard3d.js';
 import { makeKnight, makeMerchant, makeWall, makeMetro, makeBarbarianShip, makeBuoy, barbarianPath } from './citiesKnights3d.js';
@@ -2306,7 +2307,7 @@ export class Board3D {
     this.robberTile = robberOn && bd.tiles[bd.robber].res !== 'desert' ? bd.tiles[bd.robber] : null;
     // Seafarers fog: face-down fog tiles (land 'L<id>', sea 'S<id>') get a cloud
     const fogKeys = bd.islands || bd.explorers ? [...bd.tiles.filter(t => t.fog && !t.revealed).map(t => 'L' + t.id), ...bd.sea.filter(t => t.fog && !t.revealed).map(t => 'S' + t.id)] : [];
-    const key = JSON.stringify([st.roads, st.buildings, robberOn && bd.robber, st.ships || null, st.epShips ? [st.epShips.map(x => x.id + ':' + x.edge + ':' + x.cargo.length), st.explorers.waiting, st.explorers.basins || null] : null, bd.pirate ?? null, fogKeys, st.knights || null, st.merchant || null, st.walls || null, st.metropolis || null, st.barbarians ? st.barbarians.pos : null, st.caravans ? [st.caravans.camels, st.caravans.vote && (st.phase === 'caravanPick' ? st.caravans.vote.tied : st.caravans.vote.options)] : null, st.barbAttack ? [st.barbAttack.on, st.barbAttack.knights, st.barbAttack.conquered] : null, st.damagedRoads ? Object.keys(st.damagedRoads) : null, st.traders ? [st.traders.barbarians, st.traders.wagons, Object.values(st.traders.stacks).map(x => x.length), st.players.map(p => tbWagonAt(st, p.id))] : null, view.blindOwn || [], st.players.map(p => p.color + (p.flag || '').length + '|' + this.goldLevel(p) + '|' + (p.style || '')),
+    const key = JSON.stringify([st.roads, st.buildings, robberOn && bd.robber, st.ships || null, st.epShips ? [st.epShips.map(x => x.id + ':' + x.edge + ':' + x.cargo.join('')), st.explorers.waiting, st.explorers.basins || null, st.explorers.pirate || null, st.explorers.lairs || null] : null, bd.pirate ?? null, fogKeys, st.knights || null, st.merchant || null, st.walls || null, st.metropolis || null, st.barbarians ? st.barbarians.pos : null, st.caravans ? [st.caravans.camels, st.caravans.vote && (st.phase === 'caravanPick' ? st.caravans.vote.tied : st.caravans.vote.options)] : null, st.barbAttack ? [st.barbAttack.on, st.barbAttack.knights, st.barbAttack.conquered] : null, st.damagedRoads ? Object.keys(st.damagedRoads) : null, st.traders ? [st.traders.barbarians, st.traders.wagons, Object.values(st.traders.stacks).map(x => x.length), st.players.map(p => tbWagonAt(st, p.id))] : null, view.blindOwn || [], st.players.map(p => p.color + (p.flag || '').length + '|' + this.goldLevel(p) + '|' + (p.style || '')),
       inter && [inter.kind, inter.color, [...inter.legal].sort((a, b) => a - b), inter.labels || null], this.staticKey]);
     if (key === this.dynKey) return;
     this.dynKey = key;
@@ -2682,9 +2683,41 @@ export class Board3D {
       const p = epShipSpot(bd, st.epShips, ship);
       float(o, { ...shipPose(bd, ship.edge), x: p.x, z: p.z }, ship.id * 1.7);
       add(o, 'eps' + ship.id + ':' + ship.edge, color);
-      if (ship.cargo.includes('settler')) {
-        const tag = css2d('tok3d-at', '<div class="tok3d">👤</div>');
+      const label = cargoLabel(ship.cargo); // 👤 settler, 🪖 crews (Pirate Lairs)
+      if (label) {
+        const tag = css2d('tok3d-at', `<div class="tok3d">${label}</div>`);
         tag.position.set(p.x, 0.9, p.z);
+        this.dynGroup.add(tag);
+      }
+    }
+    for (const v in (st.explorers && st.explorers.basins) || {}) { // Pirate Lairs: crews waiting in a harbor basin
+      const V = bd.vertices[v], n = st.explorers.basins[v].length;
+      const tag = css2d('tok3d-at', `<div class="tok3d">🪖${n > 1 ? '×' + n : ''}</div>`);
+      tag.position.set(V.x + 0.25, vy(+v) + 0.9, V.y);
+      this.dynGroup.add(tag);
+    }
+    if (st.explorers && st.explorers.pirate) { // Pirate Lairs: the pirate ship (the Seafarers model)
+      const pose = piratePose({ sea: bd.sea, pirate: st.explorers.pirate.hex });
+      if (pose) {
+        const o = makePirate();
+        float(o, pose, 0.4);
+        add(o, 'eppirate' + st.explorers.pirate.hex);
+      }
+    }
+    for (const h in (st.explorers && st.explorers.lairs) || {}) { // Pirate Lairs: lairs on the gold fields
+      const L = st.explorers.lairs[h], t = bd.tiles[h];
+      if (!t) continue;
+      const y = Math.max(this.heightAt(t.x, t.y), 0.05);
+      if (!L.captured) {
+        const o = makeLair();
+        o.position.set(t.x, y, t.y);
+        o.rotation.y = (+h * 0.7) % 6.28;
+        add(o, 'lair' + h);
+      }
+      const n = L.captured ? (L.left || []).length : L.crews.length;
+      if (!L.captured || n) {
+        const tag = css2d('tok3d-at', `<div class="tok3d">${L.captured ? '🪖' + (n > 1 ? '×' + n : '') : '🏴‍☠️ ' + n + '/3'}</div>`);
+        tag.position.set(t.x, y + 1.0, t.y);
         this.dynGroup.add(tag);
       }
     }

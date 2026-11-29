@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 2: Pirate Lairs — thiết kế
 
-Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–4 đã xong (luật chơi đã đủ).** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
+Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–5 đã xong (luật chơi + hình 2D/3D).** Bản này có cả trong Project (`claude/pirate-lairs-design.md`) và trong repo (`docs/superpowers/specs/2026-11-28-pirate-lairs-design.md`).
 
 ## Bước 1 (dữ liệu bàn cờ + lobby): đã làm
 - `scenarios.js`: `pirateLairs` đã chọn được (`ready: true`), với các cờ `startGold: 2`, `crews: true`, `lairs: true`; `landHo` có `startGold: 0`. Hàm `epFlag(s, name)` cho biết kịch bản đang chơi có cờ đó không.
@@ -16,7 +16,7 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–4
 - UI: nút 🪖 Thủy thủ, nút lên/xuống tàu trong thanh đi tàu, 🪖 số crew còn lại trong thẻ người chơi; 2D có nhãn 🪖 (xem lỗi bên dưới).
 - Bot chưa đóng crew (bước 4 mới cần).
 - Kiểm tra: rules 214, sim 540/540, dấu vân tay giống hệt.
-- **Lỗi có sẵn, không thuộc bước 2:** ở giao diện pixel, emoji trong nhãn SVG của bàn 2D bị đổi thành `<img>`, nên không hiện. Vì vậy 👤 (người khai hoang, từ Land Ho!) và 🪖 trên bàn 2D đều không thấy. Để sau.
+- ~~Lỗi emoji trong nhãn SVG của bàn 2D~~: đã sửa ở bước 5.
 
 ## Bước 3 (tàu cướp biển): đã làm
 - `pirateShip.js`: `pirateHexes`, `pirateRoutes`, `pirateVictims`, `robPirate`, `moveToll`/`moveCost`, `battleReady`. Trạng thái `s.explorers.pirate = { owner, hex } | null`.
@@ -43,6 +43,13 @@ Ngày 2026-11-28. Trạng thái: **Khai đã duyệt (2026-11-28). Bước 1–4
 - Bot: đóng crew khi có hang đang mở, chở crew tới hang, đặt crew lên hang, đón crew từ ô chứa hoặc từ hang đã chiếm.
 - UI: nút 🏴‍☠️ Đưa thủy thủ lên hang, nút đón crew (kể cả ở hang), 🏴‍☠️ số ô nhiệm vụ trong thẻ người chơi (👑 cho người dẫn đầu), thông báo khi chiếm hang.
 - Kiểm tra: rules 235, sim 540/540, dấu vân tay giống hệt.
+
+## Bước 5 (hình 2D/3D): đã làm
+- `explorers3d.js` (mới): `makeLair()`, gồm sàn gỗ, túp lều mái tối, cột cờ, cờ đen đầu lâu và thùng gỗ.
+- `board3d.js`: tàu cướp biển dùng mô hình của Seafarers, đặt ở `st.explorers.pirate.hex`; hang chưa chiếm có mô hình và nhãn "🏴‍☠️ n/3"; hang đã chiếm hiện nhãn 🪖 nếu còn crew chờ; tàu có nhãn hàng `cargoLabel` (👤, 🪖, 🪖×2); ô chứa nhà cảng có nhãn 🪖. Điều kiện vẽ lại có thêm `pirate`, `lairs` và nội dung khoang tàu.
+- `explorers2d.js`: cờ đen trên ô vàng và ô số crew "🏴‍☠️ n/3"; nhãn 🪖 cho crew còn chờ ở hang đã chiếm; `cargoLabel` dùng chung cho 2D và 3D (file 2D không phụ thuộc three.js).
+- `pixel.js`: bỏ qua chữ trong SVG. Nhờ vậy emoji trên bàn 2D hiện lại (sửa luôn lỗi 👤 không hiện từ Land Ho!).
+- Kiểm tra: 2D bằng ảnh chụp không giao diện; mô hình hang dựng thử với three.js giả; hình 3D thật Khai xem trên GitHub Pages.
 
 ## 1. Mục đích
 Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản này đưa vào phần 2 của luật cơ bản E&P: **crew, tàu cướp biển, chở crew đi đánh hang**. Kịch bản 5 cũng dùng lại phần này, nên phải viết thành module dùng chung. Mục tiêu dài hạn vẫn như cũ: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -97,7 +104,7 @@ Kịch bản 2 trong 5 kịch bản E&P (thắng ở 12 điểm). Kịch bản n
 2. **Crew:** ✅ đã xong.
 3. **Tàu cướp biển:** ✅ đã xong.
 4. **Hang + thanh nhiệm vụ + điểm:** ✅ đã xong.
-5. **2D/3D:** crew, tàu cướp biển, hang, ô vàng.
+5. **2D/3D:** ✅ đã xong.
 6. **HUD + luật có hình:** nút, thanh nhiệm vụ, mục mới trong `SECTIONS` của `explorersHelp.js`.
 
 ## 8. Claude tự quyết (Khai có thể sửa)
