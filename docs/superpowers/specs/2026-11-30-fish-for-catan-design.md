@@ -1,6 +1,20 @@
 # Kaakataaan — E&P kịch bản 3: Fish for Catan — thiết kế
 
-Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30).** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
+Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1 đã xong.** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
+
+## Bước 1 (bản đồ + lobby): đã làm
+- `scenarios.js`: `fishForCatan` chọn được (`ready: true`), 15 điểm, các cờ `startGold: 2`, `crews`, `lairs`, `fish`.
+- `maps.js`: `EP_MAPS.fishForCatan` dùng đảo xuất phát và ghế của Pirate Lairs.
+  - Vùng Bắc 11 ô: 6 đất, 3 mỏ vàng, 2 bãi cá. Vùng Nam 11 ô: 6 đất, 2 mỏ vàng, 3 bãi cá.
+  - Số của bãi cá chia từ bộ 1–6, mỗi số một bãi (thừa 1 số).
+  - Ô `C` là Hội đồng Catan, nằm ở vùng biển trống phía đông đảo.
+- `seafarers/board.js` `makeSea`: ô biển mang thêm `fish`/`num`/`council` khi có (bản đồ khác không đổi).
+- `explore.js`: thêm `missions.fish`; `s.explorers.council = { hex, harbors }`, với 2 bến là hai góc phía tây của ô; `s.explorers.hauls = {}`. Bãi cá lật lên thì cho 2 vàng (như ô biển).
+- `pirateShip.js`: tàu cướp biển không đặt được lên Hội đồng Catan.
+- Kiểm tra: rules 241, sim (Fish for Catan 10/10 ván kết thúc), dấu vân tay Base + Seafarers + Land Ho! + Pirate Lairs giống hệt.
+- **Ghi chú cho bước 4 (cân bằng):**
+  - Đường từ nhà cảng tới bến Hội đồng Catan lệch giữa các ghế (2 tới 5 cạnh). Phải chọn lại ghế hoặc dời Hội đồng Catan.
+  - Một số trong 1–6 không có bãi cá. Cần quyết định có cho đổ lại khi ra số đó không.
 
 ## 1. Mục đích
 Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bản này thêm nhiệm vụ **đánh cá**, và vẫn giữ nhiệm vụ **hang cướp biển** của kịch bản 2, nên có hai thanh nhiệm vụ. Mục tiêu dài hạn: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -29,7 +43,7 @@ Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bả
 - **Nhiệm vụ:** 2 thanh (hang và cá), mỗi thanh có lá thưởng +1 riêng cho người dẫn đầu. Thắng khi đạt 15 điểm trong lượt của mình.
 
 ## 6. Các bước (mỗi bước: đề xuất → Khai OK → code → test → người kiểm tra → push)
-1. Bản đồ + lobby (có Hội đồng Catan, bãi cá)
+1. Bản đồ + lobby (có Hội đồng Catan, bãi cá): ✅ đã xong.
 2. Mẻ cá (đổ xúc xắc đặt mẻ cá)
 3. Đánh cá + giao cá
 4. Điểm, bot, cân bằng
