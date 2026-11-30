@@ -20,12 +20,12 @@ const scenarios = Object.keys(SCENARIOS);
 const CK_GAMES = Math.ceil(GAMES / 5);
 // and one Traders & Barbarians (Fishermen) game per 5 base games, on the normal maps
 const TB_GAMES = Math.ceil(GAMES / 5);
-// and one Explorers & Pirates game (Land Ho! / Pirate Lairs in turn) per 5 base games, 2-4 players
+// and one Explorers & Pirates game (Land Ho! / Pirate Lairs / Fish for Catan in turn) per 5 base games, 2-4 players
 const EP_GAMES = Math.ceil(GAMES / 5);
 function makeExplorersConfig(i) {
   const c = makeConfig(i);
   c.players = c.players.slice(0, 2 + (i % 3));
-  const sc = i % 2 ? 'pirateLairs' : 'landHo'; // Pirate Lairs games may hit the turn cap until lairs can be captured
+  const sc = ['landHo', 'pirateLairs', 'fishForCatan'][i % 3]; // Fish for Catan games may hit the turn cap until fish can be delivered
   c.expansions = { explorersPirates: true, epScenario: sc };
   c.rules.vpTarget = EP_SCENARIOS[sc].vp;
   c.map.shape = 'ep:' + sc; // only a label for the summary: the scenario draws the map

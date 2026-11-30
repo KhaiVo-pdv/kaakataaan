@@ -13,8 +13,9 @@ export const EP_SCENARIOS = {
     desc: 'Descubre los campos de oro, construye tripulaciones y llévalas en barco para conquistar las guaridas piratas. Se juega a 12 puntos.',
   },
   fishForCatan: {
-    icon: '🐟', name: 'Pescado para Catán', vp: 15, players: [2, 4], ready: false,
-    desc: 'Pesca en los bancos de peces y lleva el pescado al consejo de Catán.',
+    icon: '🐟', name: 'Pescado para Catán', vp: 15, players: [2, 4], ready: true,
+    startGold: 2, crews: true, lairs: true, fish: true, // fish: shoals, hauls and the Council of Catan (fish.js)
+    desc: 'Pesca en los bancos de peces y lleva el pescado al Consejo de Catán. También hay guaridas piratas. Se juega a 15 puntos.',
   },
   spicesForCatan: {
     icon: '🌶️', name: 'Especias para Catán', vp: 15, players: [2, 4], ready: false,

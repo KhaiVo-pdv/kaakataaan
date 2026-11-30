@@ -86,6 +86,31 @@ EP_MAPS.pirateLairs = {
   seatsFor: { 2: [5, 3], 3: [2, 0, 3], 4: [1, 2, 3, 0] },
 };
 
+// Fish for Catan: the Pirate Lairs island and seats; each area has 11 hexes (north: 3 lairs and
+// 2 fish shoals, south: 2 lairs and 3 shoals, as in the rules); C = the Council of Catan, a sea
+// hex in the open water east of the island
+EP_MAPS.fishForCatan = {
+  layout: [
+    '...............',
+    '...WS....1111..',
+    '..HOBW...111...',
+    '...SDWH...1111.',
+    '..BHOS..C......',
+    '..........2222.',
+    '.........222...',
+    '.........2222..',
+    '...............',
+  ],
+  startNums: EP_MAPS.landHo.startNums,
+  areas: {
+    north: { slot: '1', tiles: ['wood', 'brick', 'sheep', 'wheat', 'ore', 'wheat', 'gold', 'gold', 'gold', 'fish', 'fish'], nums: [3, 4, 5, 6, 8, 9, 10, 11, 5] },
+    south: { slot: '2', tiles: ['wood', 'brick', 'sheep', 'sheep', 'wheat', 'ore', 'gold', 'gold', 'fish', 'fish', 'fish'], nums: [2, 4, 6, 8, 9, 10, 12, 4] },
+  },
+  fishNums: [1, 2, 3, 4, 5, 6],
+  starts: EP_MAPS.landHo.starts,
+  seatsFor: EP_MAPS.pirateLairs.seatsFor,
+};
+
 const FIXED = { W: 'wood', B: 'brick', S: 'sheep', H: 'wheat', O: 'ore', D: 'desert' };
 
 // Turns a map into tiles: land { q, r, res, num, area, fog } and sea { q, r, fog, area }
@@ -96,6 +121,11 @@ export function buildEpMap(id, rng) {
   const stacks = {};
   for (const [area, a] of Object.entries(map.areas))
     stacks[a.slot] = { area, tiles: shuffle(rng, [...a.tiles]), nums: shuffle(rng, [...a.nums]) };
+  // Fish for Catan: the shoals' numbers (1-6, all different) are dealt from one shuffled set
+  if (map.fishNums) {
+    const pool = shuffle(rng, [...map.fishNums]);
+    for (const st of Object.values(stacks)) st.fishNums = pool.splice(0, st.tiles.filter(k => k === 'fish').length);
+  }
   const startNums = [...map.startNums];
   const land = [], sea = [];
   map.layout.forEach((line, row) => {
@@ -107,9 +137,11 @@ export function buildEpMap(id, rng) {
         const res = FIXED[ch];
         return land.push({ q, r, res, num: res === 'desert' ? null : startNums.shift(), area: 'start', fog: false });
       }
+      if (ch === 'C') return sea.push({ q, r, fog: false, area: null, council: true }); // Fish for Catan: the Council of Catan
       const st = stacks[ch];
       const kind = st.tiles.shift();
       if (kind === 'sea') sea.push({ q, r, fog: true, area: st.area });
+      else if (kind === 'fish') sea.push({ q, r, fog: true, area: st.area, fish: true, num: st.fishNums.shift() }); // a fish shoal (1-6)
       else land.push({ q, r, res: kind, num: st.nums.shift(), area: st.area, fog: true });
     });
   });

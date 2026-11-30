@@ -1768,7 +1768,7 @@ export default {
   "La 3ª la conquista al terminar el turno": "Người thứ 3 chiếm hang khi hết lượt",
   "👑 +1 punto para quien va más lejos": "👑 +1 điểm cho người đi xa nhất",
   "Descubre los campos de oro, construye tripulaciones y llévalas en barco para conquistar las guaridas piratas. Se juega a 12 puntos.": "Tìm các mỏ vàng, lập thủy thủ và chở họ bằng tàu đi chiếm hang cướp biển. Chơi tới 12 điểm.",
-  "Pesca en los bancos de peces y lleva el pescado al consejo de Catán.": "Đánh cá ở các bãi cá và chở cá về Hội đồng Catan.",
+  "Pesca en los bancos de peces y lleva el pescado al Consejo de Catán. También hay guaridas piratas. Se juega a 15 puntos.": "Đánh cá ở các bãi cá rồi chở cá về Hội đồng Catan. Vẫn có hang cướp biển. Chơi tới 15 điểm.",
   "Pescado para Catán": "Cá cho Catan",
   "Todas las misiones a la vez: tierras nuevas, guaridas piratas, pescado y especias.": "Mọi nhiệm vụ cùng lúc: đất mới, hang cướp biển, cá và gia vị.",
   "¡Tierra a la vista!": "Thấy đất liền!",

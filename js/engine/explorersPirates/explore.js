@@ -14,6 +14,17 @@ export function initExplorers(s) {
     s.explorers.missions = { lairs: {} }; // mission track: pid -> steps (missions.js)
     s.explorers.missionLead = { lairs: null };
   }
+  if (epFlag(s, 'fish')) {
+    // Fish for Catan: the fish mission track and the Council of Catan with its two harbors (the two
+    // corners on its west side, facing the start island)
+    s.explorers.missions.fish = {};
+    s.explorers.missionLead.fish = null;
+    const C = s.board.sea.find(t => t.council);
+    const corners = s.board.vertices.map((v, i) => i).filter(i => (s.board.vertices[i].sea || []).includes(C.id));
+    const harbors = corners.sort((a, b) => s.board.vertices[a].x - s.board.vertices[b].x || a - b).slice(0, 2);
+    s.explorers.council = { hex: C.id, harbors };
+    s.explorers.hauls = {}; // shoal sea id -> true while a fish haul lies there
+  }
   if (epFlag(s, 'crews')) {
     s.explorers.basins = {}; // harbor vertex -> crews waiting there (crews.js)
     s.explorers.pirate = null; // { owner, hex } once someone places their pirate ship (pirateShip.js)

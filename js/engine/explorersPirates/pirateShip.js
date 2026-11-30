@@ -14,7 +14,7 @@ export function pirateHexes(s, pid) {
     if (!E.sea || !E.sea.length) continue;
     if (E.kind === 'frame' || E.hexes.some(h => bd.tiles[h].area === 'start')) for (const id of E.sea) bad.add(id);
   }
-  return bd.sea.filter(t => discovered(t) && !bad.has(t.id) && !(P && P.owner === pid && P.hex === t.id)).map(t => t.id);
+  return bd.sea.filter(t => discovered(t) && !t.council && !bad.has(t.id) && !(P && P.owner === pid && P.hex === t.id)).map(t => t.id); // not on the Council of Catan
 }
 
 // the water edges around a sea hex

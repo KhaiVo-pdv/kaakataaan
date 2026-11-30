@@ -2721,7 +2721,7 @@ t('E&P: apagada por defecto y normaliza configs viejas', () => {
   const old = { expansions: { seafarers: false } };
   const ex = normalizeExpansions(old);
   eq([ex.explorersPirates, ex.epScenario], [false, 'landHo']);
-  eq(normalizeExpansions({ expansions: { explorersPirates: true, epScenario: 'fishForCatan' } }).epScenario, 'landHo', 'escenario no listo');
+  eq(normalizeExpansions({ expansions: { explorersPirates: true, epScenario: 'spicesForCatan' } }).epScenario, 'landHo', 'escenario no listo');
 });
 
 t('E&P: solo una expansión a la vez', () => {
@@ -3440,7 +3440,7 @@ t('E&P + niebla: fundar junto a alguien oculto choca sin perder el colono', () =
 t('E&P Guaridas: se puede elegir', () => {
   eq(epScenarioId('pirateLairs'), 'pirateLairs');
   eq(normalizeExpansions({ expansions: { explorersPirates: true, epScenario: 'pirateLairs' } }).epScenario, 'pirateLairs');
-  eq(epScenarioId('fishForCatan'), 'landHo', 'los no listos siguen cayendo a landHo');
+  eq(epScenarioId('spicesForCatan'), 'landHo', 'los no listos siguen cayendo a landHo');
 });
 
 const lairsConfig = (mut) => epConfig(c => { c.expansions.epScenario = 'pirateLairs'; c.rules.vpTarget = 12; if (mut) mut(c); });
@@ -4140,6 +4140,91 @@ t('E&P hangs: los bots conquistan guaridas', () => {
       heroes += mine;
     }
   ok(caps >= 12 && heroes === caps, `conquistas ${caps}, héroes ${heroes}`);
+});
+
+// ---------- E&P: Fish for Catan ----------
+const fishConfig = mut => epConfig(c => { c.expansions.epScenario = 'fishForCatan'; c.rules.vpTarget = 15; if (mut) mut(c); });
+
+t('E&P Pesca: se puede elegir y banderas', () => {
+  eq(epScenarioId('fishForCatan'), 'fishForCatan');
+  const s = G.createGame(fishConfig());
+  eq(['crews', 'lairs', 'fish'].map(f => epFlag(s, f)), [true, true, true]);
+  eq(EP_SCENARIOS.fishForCatan.vp, 15);
+  ok(s.players.every(p => p.gold === 2 && p.crewsLeft === 9));
+  eq(Object.keys(s.explorers.missions).sort(), ['fish', 'lairs']);
+  eq(s.explorers.missionLead.fish, null);
+  eq(epFlag(G.createGame(lairsConfig()), 'fish'), false, 'Guaridas sin pesca');
+});
+
+t('E&P mapa Pesca: montones', () => {
+  const m = buildEpMap('fishForCatan', { s: 3 });
+  const want = { north: [3, 2], south: [2, 3] };
+  for (const area of ['north', 'south']) {
+    const land = m.land.filter(x => x.area === area), sea = m.sea.filter(x => x.area === area);
+    eq(land.length + sea.length, 11, area + ' 11 casillas');
+    eq([land.filter(x => x.res === 'gold').length, sea.filter(x => x.fish).length], want[area], area + ' oro / bancos');
+    ok(sea.filter(x => x.fish).every(x => x.num >= 1 && x.num <= 6), area + ' números de banco 1-6');
+    ok([...land, ...sea].every(x => x.fog), area + ' boca abajo');
+  }
+  const nums = m.sea.filter(x => x.fish).map(x => x.num);
+  eq(new Set(nums).size, 5, 'cinco números distintos');
+  eq(m.sea.filter(x => x.council).length, 1, 'un Consejo');
+  ok(!m.sea.find(x => x.council).fog, 'el Consejo está a la vista');
+});
+
+t('E&P Pesca: arranque y Consejo', () => {
+  for (let n = 2; n <= 4; n++) {
+    const s = G.createGame(fishConfig(c => { c.seed = 11 * n; c.players = c.players.slice(0, n); }));
+    const bd = s.board;
+    eq(s.phase, 'roll');
+    const C = bd.sea.find(x => x.council);
+    ok(C, 'Consejo en el tablero');
+    eq(s.explorers.council.hex, C.id);
+    eq(s.explorers.council.harbors.length, 2, 'dos muelles');
+    ok(s.explorers.council.harbors.every(v => (bd.vertices[v].sea || []).includes(C.id)), 'muelles en el Consejo');
+    ok(!Pirate.pirateHexes(s, 0).includes(C.id), 'sin pirata en el Consejo');
+    const vs = Object.keys(s.buildings).map(Number);
+    ok(!vs.some(v => bd.vertices[v].adj.some(w => vs.includes(w))), 'regla de distancia');
+    eq(bd.sea.filter(x => x.fish && x.fog && !x.revealed).length, 5, 'cinco bancos boca abajo');
+  }
+});
+
+t('E&P Pesca: descubrir un banco', () => {
+  const s = G.createGame(fishConfig());
+  s.phase = 'main'; s.current = 0;
+  const bd = s.board, ship = myShip(s);
+  const back = E => bd.vertices[E.a].edges.concat(bd.vertices[E.b].edges).find(e => e !== E.id && EpShips.sailable(bd, e) && !EpShips.discoveryEdge(s, e));
+  const target = bd.edges.find(E => EpShips.sailable(bd, E.id) && EpShips.discoveryEdge(s, E.id) && (E.sea || []).some(id => bd.sea[id].fish) && !E.hexes.length && back(E) !== undefined);
+  ok(target, 'hay una arista de descubrimiento junto a un banco');
+  ship.edge = back(target);
+  act(s, { type: 'epSail', pid: 0 });
+  const g = s.players[0].gold;
+  ok(sailTo(s, ship, target.id).ok);
+  const shoal = target.sea.map(id => bd.sea[id]).find(x => x.fish);
+  ok(shoal.revealed, 'banco descubierto');
+  ok(s.players[0].gold - g >= 2, '2 de oro');
+});
+
+t('E&P Pesca: bots 60 rondas', () => {
+  for (let n = 2; n <= 4; n++)
+    for (let seed = 1; seed <= 3; seed++) {
+      const s = G.createGame(fishConfig(c => { c.seed = seed; c.players = c.players.slice(0, n); }));
+      let guard = 0;
+      while (s.phase !== 'gameOver' && s.round <= 60 && ++guard < 60000) {
+        const a = G.pendingActors(s).map(q => botAct(s, q)).find(Boolean);
+        if (!a) throw new Error(`n=${n} seed=${seed} bloqueo en ${s.phase}`);
+        const r = act(s, a);
+        if (!r.ok) throw new Error(`n=${n} seed=${seed} ${JSON.stringify(a)}: ${r.error}`);
+        if (s.explorers.pirate) ok(!s.board.sea[s.explorers.pirate.hex].council, 'pirata fuera del Consejo');
+      }
+    }
+});
+
+t('E&P Tierra a la vista y Guaridas: sin Consejo ni bancos', () => {
+  for (const s of [G.createGame(epConfig()), G.createGame(lairsConfig())]) {
+    eq(s.explorers.council, undefined);
+    ok(!s.board.sea.some(x => x.fish || x.council));
+  }
 });
 
 

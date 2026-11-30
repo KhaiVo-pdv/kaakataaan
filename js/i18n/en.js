@@ -1769,7 +1769,7 @@ export default {
   "La 3ª la conquista al terminar el turno": "The 3rd captures it at the end of the turn",
   "👑 +1 punto para quien va más lejos": "👑 +1 point for whoever is furthest",
   "Descubre los campos de oro, construye tripulaciones y llévalas en barco para conquistar las guaridas piratas. Se juega a 12 puntos.": "Find the gold fields, build crews and ship them out to capture the pirate lairs. Played to 12 points.",
-  "Pesca en los bancos de peces y lleva el pescado al consejo de Catán.": "Fish the shoals and bring the catch to the Council of Catan.",
+  "Pesca en los bancos de peces y lleva el pescado al Consejo de Catán. También hay guaridas piratas. Se juega a 15 puntos.": "Fish the shoals and bring the fish to the Council of Catan. Pirate lairs are here too. Played to 15 points.",
   "Pescado para Catán": "Fish for Catan",
   "Todas las misiones a la vez: tierras nuevas, guaridas piratas, pescado y especias.": "Every mission at once: new lands, pirate lairs, fish and spices.",
   "¡Tierra a la vista!": "Land Ho!",
