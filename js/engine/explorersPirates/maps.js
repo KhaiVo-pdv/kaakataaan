@@ -108,7 +108,9 @@ EP_MAPS.fishForCatan = {
   },
   fishNums: [1, 2, 3, 4, 5, 6],
   starts: EP_MAPS.landHo.starts,
-  seatsFor: EP_MAPS.pirateLairs.seatsFor,
+  // chosen by bot simulation on this map (2026-12-01); the first player gets a strong seat to offset
+  // the turn-order edge of the later players
+  seatsFor: { 2: [3, 5], 3: [3, 2, 0], 4: [2, 3, 1, 0] },
 };
 
 const FIXED = { W: 'wood', B: 'brick', S: 'sheep', H: 'wheat', O: 'ore', D: 'desert' };

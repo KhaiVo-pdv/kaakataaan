@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 3: Fish for Catan — thiết kế
 
-Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–3 đã xong.** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
+Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–4 đã xong (luật chơi đã đủ).** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
 
 ## Bước 1 (bản đồ + lobby): đã làm
 - `scenarios.js`: `fishForCatan` chọn được (`ready: true`), 15 điểm, các cờ `startGold: 2`, `crews`, `lairs`, `fish`.
@@ -33,6 +33,23 @@ Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–3
 - UI: nút 🐟 Bắt cá / 🐟 Giao cá, nhãn 🐟 trên tàu, thông báo khi giao cá.
 - Kiểm tra: rules 254 (có test bot thật sự giao cá), sim (Fish for Catan 10/10), dấu vân tay giống hệt.
 
+## Bước 4 (điểm, bot, cân bằng): đã làm
+- `scenarios.js`: `missionVPCap: 4`, tức mỗi thanh nhiệm vụ cho tối đa 4 điểm (6 ô); đi xa hơn vẫn tranh 👑. Chỉ áp dụng cho Fish for Catan. `missions.js` đọc giới hạn này.
+- Ghế riêng cho Fish for Catan: `{2:[3,5], 3:[3,2,0], 4:[2,3,1,0]}`. Người đi đầu được ghế mạnh để bù lợi thế của những người đi sau.
+- Người chơi rời ván thì cá trên tàu của họ quay lại kho.
+- Không dời Hội đồng Catan: thử các vị trí khác theo đường đi từ từng ghế, kết quả không tốt hơn vị trí hiện tại.
+- Thử giới hạn 3 điểm: ván dài hơn mà điểm nhiệm vụ gần như không giảm, nên giữ 4.
+- Kết quả (bot normal, 60–150 ván mỗi cấu hình; dao động khá nhiều giữa các bộ seed):
+
+  | Số người | Vòng/ván | Điểm nhiệm vụ của người thắng | Tỉ lệ thắng theo ghế |
+  |---|---|---|---|
+  | 2 | ~20–21 | ~6 | khoảng 42–46/54–58 |
+  | 3 | ~18,7 | ~5,8 | khoảng 40/33/26 |
+  | 4 | ~17,3 | ~5,7 | khoảng 22/30/18/30 |
+
+- Điểm nhiệm vụ (~6) cao hơn mục tiêu 4–5; giảm nữa thì ván dài hơn. Bot chưa được chỉnh thêm.
+- Kiểm tra: rules 257, sim (Fish for Catan 10/10), dấu vân tay giống hệt.
+
 ## 1. Mục đích
 Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bản này thêm nhiệm vụ **đánh cá**, và vẫn giữ nhiệm vụ **hang cướp biển** của kịch bản 2, nên có hai thanh nhiệm vụ. Mục tiêu dài hạn: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
 
@@ -63,6 +80,6 @@ Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bả
 1. Bản đồ + lobby (có Hội đồng Catan, bãi cá): ✅ đã xong.
 2. Mẻ cá (đổ xúc xắc đặt mẻ cá): ✅ đã xong.
 3. Đánh cá + giao cá: ✅ đã xong.
-4. Điểm, bot, cân bằng
+4. Điểm, bot, cân bằng: ✅ đã xong.
 5. Hình 2D/3D
 6. Luật có hình + thanh nhiệm vụ thứ hai
