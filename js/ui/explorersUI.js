@@ -4,7 +4,8 @@ import { HARBOR_COST, SHIP_COST, BOOST_COST, BOOST_MP, SETTLER_COST, CREW_COST }
 import * as Crews from '../engine/explorersPirates/crews.js';
 import * as Pirate from '../engine/explorersPirates/pirateShip.js';
 import * as Lairs from '../engine/explorersPirates/lairs.js';
-import { SHIP_CAPACITY } from '../engine/explorersPirates/rules.js';
+import { cargoRoom } from '../engine/explorersPirates/rules.js';
+import * as Fish from '../engine/explorersPirates/fish.js';
 import { epFlag } from '../engine/explorersPirates/scenarios.js';
 import * as Ships from '../engine/explorersPirates/ships.js';
 import * as Settlers from '../engine/explorersPirates/settlers.js';
@@ -12,7 +13,9 @@ import { t } from '../i18n.js';
 
 export const hasEP = st => !!st.explorers;
 // a crew can board this ship or leave it at one of your harbors
-const crewPickup = (st, x) => Crews.crewLoadable(st, x) !== null || (x.cargo.length < SHIP_CAPACITY && Lairs.lairPickup(st, x) !== null);
+const crewPickup = (st, x) => Crews.crewLoadable(st, x) !== null || (cargoRoom(x) > 0 && Lairs.lairPickup(st, x) !== null);
+// Fish for Catan: this ship can take a haul or deliver its fish
+const fishAction = (st, x) => !!st.explorers.hauls && (Fish.catchSpot(st, x) !== null || Fish.canDeliver(st, x));
 const crewTransfer = (st, x) => epFlag(st, 'crews') && (crewPickup(st, x) || Crews.crewUnloadable(st, x) !== null || Lairs.lairSpots(st, x).length > 0);
 
 // harbor settlement + gold buttons (empty outside Explorers & Pirates)
@@ -74,7 +77,7 @@ export function epInteraction(st, v, ui, { mk, dispatch, rerender, chooseVictim 
   }
   if (st.phase === 'epMove') {
     // tap one of your ships, then a highlighted edge (or, founding, a highlighted corner)
-    const mine = st.epShips.filter(x => x.owner === v && (Ships.shipMp(st, x) > 0 || Settlers.foundSpots(st, x).length || Settlers.loadable(st, x) !== null || crewTransfer(st, x)));
+    const mine = st.epShips.filter(x => x.owner === v && (Ships.shipMp(st, x) > 0 || Settlers.foundSpots(st, x).length || Settlers.loadable(st, x) !== null || crewTransfer(st, x) || fishAction(st, x)));
     const sel = mine.find(x => x.id === ui.epShip);
     if (sel && ui.epFound && Settlers.foundSpots(st, sel).length) return mk('settlement', Settlers.foundSpots(st, sel), at => {
       ui.epFound = false;
@@ -124,6 +127,8 @@ export function epDescribe(a) {
   if (a.type === 'epFight') return t('⚔️ Intenta echar al pirata.');
   if (a.type === 'epLair') return t('🏴‍☠️ Desembarca una tripulación en la guarida.');
   if (a.type === 'epFishRoll') return t('🎲 Tira por pescado.');
+  if (a.type === 'epCatch') return t('🐟 Carga un banco de peces.');
+  if (a.type === 'epDeliver') return t('🐟 Entrega pescado al Consejo.');
   if (a.type === 'epLoad') return t('👤 Recoge el colono que espera en tu puerto.');
   if (a.type === 'epFound') return t('🏠 Funda un poblado con el colono.');
   if (a.type === 'epBoost') return t('🐑 Paga 1 lana: el barco navega 2 aristas más.');
@@ -138,6 +143,8 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     ? (ui.epFound && Settlers.foundSpots(st, sel).length ? t('👤 Toca la esquina donde fundar el poblado') : t('⛵ Barco: {n} pasos. Toca una arista resaltada.', { n: Ships.shipMp(st, sel) }))
     : t('⛵ Toca uno de tus barcos'))];
   if (sel && Settlers.loadable(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-load', onclick: () => dispatch({ type: 'epLoad', pid: v, ship: sel.id }) }, t('👤 Recoger colono')));
+  if (sel && st.explorers.hauls && Fish.catchSpot(st, sel) !== null) out.push(h('button', { class: 'btn', 'data-testid': 'ep-catch', title: t('El pescado llena la bodega hasta que lo entregues en el Consejo de Catán.'), onclick: () => dispatch({ type: 'epCatch', pid: v, ship: sel.id }) }, t('🐟 Pescar')));
+  if (sel && st.explorers.hauls && Fish.canDeliver(st, sel)) out.push(h('button', { class: 'btn', 'data-testid': 'ep-deliver', title: t('+1 en el marcador del pescado.'), onclick: () => dispatch({ type: 'epDeliver', pid: v, ship: sel.id }) }, t('🐟 Entregar al Consejo')));
   if (sel) { // one button per lair this ship touches (normally one)
     const spots = Lairs.lairSpots(st, sel);
     for (const hex of spots) out.push(h('button', { class: 'btn', 'data-testid': 'ep-lair', 'data-hex': hex, title: t('La 3ª tripulación conquista la guarida al terminar el turno.'), onclick: () => dispatch({ type: 'epLair', pid: v, ship: sel.id, hex }) },
@@ -175,6 +182,10 @@ export function epBanner(st, v) {
 
 // discoveries: a toast for the player who found them
 export function epFx(st, f, v, { toast }) {
+  if (f.kind === 'epDeliver') {
+    toast(t('🐟 {name} entrega pescado al Consejo', { name: st.players[f.pid].name }), f.pid === v ? 'good' : 'info', 2200);
+    return true;
+  }
   if (f.kind === 'epFishRoll') {
     toast(`🎲 ${f.die} — ${f.spot === null ? t('sin pescado') : t('🐟 ¡pescado en un banco!')}`, f.spot === null ? 'info' : 'good', 2200);
     return true;

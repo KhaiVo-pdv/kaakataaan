@@ -275,6 +275,7 @@ function handleFx(st) {
       case 'epFight':
       case 'epCapture':
       case 'epFishRoll':
+      case 'epDeliver':
         EpUI.epFx(st, f, v, { toast });
         break;
       case 'eventCard': { // Catan Event Cards

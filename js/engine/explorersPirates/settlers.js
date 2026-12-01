@@ -1,7 +1,7 @@
 // Explorers & Pirates: settlers. A settler boards one of your ships lying next to one of your
 // harbor settlements (or waits on that harbor, 1 per harbor), and founds a free settlement at
 // either end of the coast edge its ship is on.
-import { SHIP_CAPACITY, nearHidden } from './rules.js';
+import { cargoRoom, nearHidden } from './rules.js';
 import { lairBlocks } from './lairs.js';
 
 const harborsOf = (s, pid) => Object.keys(s.buildings).map(Number).filter(v => s.buildings[v].owner === pid && s.buildings[v].type === 'harbor');
@@ -10,7 +10,7 @@ const touches = (s, ship, v) => s.board.edges[ship.edge].a === v || s.board.edge
 // where a newly built settler goes: a ship next to your harbor with room, else a free harbor
 export function settlerHome(s, pid) {
   const harbors = harborsOf(s, pid);
-  const ship = s.epShips.filter(x => x.owner === pid && x.cargo.length < SHIP_CAPACITY).find(x => harbors.some(v => touches(s, x, v)));
+  const ship = s.epShips.filter(x => x.owner === pid && cargoRoom(x) > 0).find(x => harbors.some(v => touches(s, x, v)));
   if (ship) return { ship };
   const harbor = harbors.find(v => s.explorers.waiting[v] === undefined && !(s.explorers.basins && s.explorers.basins[v])); // not where crews wait
   return harbor !== undefined ? { harbor } : null;
@@ -18,7 +18,7 @@ export function settlerHome(s, pid) {
 
 // the harbor whose waiting settler this ship can pick up (null if none)
 export function loadable(s, ship) {
-  if (ship.cargo.length >= SHIP_CAPACITY) return null;
+  if (cargoRoom(ship) <= 0) return null;
   const v = harborsOf(s, ship.owner).find(h => s.explorers.waiting[h] === ship.owner && touches(s, ship, h));
   return v === undefined ? null : v;
 }

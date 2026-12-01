@@ -244,7 +244,9 @@ function check(s, where) {
     for (const h in s.explorers.lairs || {}) if (s.explorers.lairs[h].crews.length > 3) errs.push(`guarida con más de 3: ${h}`);
     if (s.explorers.hauls) {
       const H = Object.keys(s.explorers.hauls).map(Number);
-      if (H.length > 6) errs.push('más de 6 bancos de peces');
+      const aboard = s.epShips.reduce((n, x) => n + x.cargo.filter(c => c === 'fish').length, 0);
+      if (H.length + aboard > 6) errs.push('más de 6 bancos de peces');
+      for (const x of s.epShips) if (x.cargo.includes('fish') && x.cargo.length !== 1) errs.push(`barco con pescado y algo más: ${x.cargo}`);
       for (const id of H) if (!s.board.sea[id] || !s.board.sea[id].fish || (s.explorers.pirate && s.explorers.pirate.hex === id)) errs.push(`banco de peces inválido ${id}`);
     }
     if (s.explorers.pirate) {

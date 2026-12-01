@@ -18,6 +18,8 @@ import * as EpSettlers from './explorersPirates/settlers.js';
 import * as EpPirate from './explorersPirates/pirateShip.js';
 import * as EpCrews from './explorersPirates/crews.js';
 import * as EpLairs from './explorersPirates/lairs.js';
+import * as EpFish from './explorersPirates/fish.js';
+import * as EpRules from './explorersPirates/rules.js';
 import { CREW_COST } from './explorersPirates/rules.js';
 import * as EpShips from './explorersPirates/ships.js';
 import { SHIP_COST, legalShips, legalSetupShips } from './seafarers/ships.js';
@@ -714,6 +716,18 @@ function epShipGoal(s, ship) {
     }
     return bestE === null ? null : { edge: bestE, dist: bestD };
   };
+  const sailEdgesAt = vs => vs.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e)));
+  // Fish for Catan: fish aboard goes to the Council; an empty ship fetches a haul
+  if (ship.cargo.includes('fish') && s.explorers.council) {
+    const g = nearestEdge(sailEdgesAt(s.explorers.council.harbors));
+    if (g) return { ...g, deliver: true };
+  }
+  if (!ship.cargo.length && s.explorers.hauls && Object.keys(s.explorers.hauls).length) {
+    const shoals = Object.keys(s.explorers.hauls).map(Number);
+    const vs = s.board.vertices.map((v, i) => i).filter(i => (s.board.vertices[i].sea || []).some(id => shoals.includes(id)));
+    const g = nearestEdge(sailEdgesAt(vs));
+    if (g) return { ...g, fish: true };
+  }
   if (ship.cargo.includes('settler')) {
     const targets = epFoundTargets(s, ship.owner).slice(0, 6);
     for (const t of targets) {
@@ -727,7 +741,7 @@ function epShipGoal(s, ship) {
     const g = nearestEdge(open.flatMap(h => s.board.tiles[h].verts.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e)))));
     if (g) return { ...g, lair: true };
   }
-  if (open.length && ship.cargo.length < 2) {
+  if (open.length && EpRules.cargoRoom(ship) > 0) {
     const mine = Object.keys(s.explorers.basins || {}).map(Number).filter(v => s.buildings[v] && s.buildings[v].owner === ship.owner);
     const lefts = Object.keys(s.explorers.lairs).map(Number).filter(h => (s.explorers.lairs[h].left || []).includes(ship.owner));
     const spots = [...mine, ...lefts.flatMap(h => s.board.tiles[h].verts)];
@@ -735,7 +749,7 @@ function epShipGoal(s, ship) {
     if (g) return { ...g, load: true };
   }
   const waiting = Object.keys(s.explorers.waiting).map(Number).filter(v => s.explorers.waiting[v] === ship.owner);
-  if (waiting.length && ship.cargo.length < 2) {
+  if (waiting.length && EpRules.cargoRoom(ship) > 0) {
     const g = nearestEdge(waiting.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e))));
     if (g) return { ...g, load: true };
   }
@@ -767,7 +781,9 @@ function epMoveAction(s, pid) {
     }
     if (EpSettlers.loadable(s, ship) !== null) return { type: 'epLoad', pid, ship: ship.id };
     if (EpLairs.lairSpots(s, ship).length) return { type: 'epLair', pid, ship: ship.id, hex: EpLairs.lairSpots(s, ship)[0] }; // Pirate Lairs
-    if (epOpenLairs(s).length && ship.cargo.length < 2 && (EpCrews.crewLoadable(s, ship) !== null || EpLairs.lairPickup(s, ship) !== null)) return { type: 'epLoad', pid, ship: ship.id, what: 'crew' };
+    if (s.explorers.hauls && EpFish.canDeliver(s, ship)) return { type: 'epDeliver', pid, ship: ship.id }; // Fish for Catan
+    if (s.explorers.hauls && EpFish.catchSpot(s, ship) !== null) return { type: 'epCatch', pid, ship: ship.id };
+    if (epOpenLairs(s).length && EpRules.cargoRoom(ship) > 0 && (EpCrews.crewLoadable(s, ship) !== null || EpLairs.lairPickup(s, ship) !== null)) return { type: 'epLoad', pid, ship: ship.id, what: 'crew' };
   }
   // a rival pirate next to a ship that hasn't moved: try to drive it off (once per turn)
   if (s.explorers.pirate && s.explorers.fought !== s.turn && EpPirate.battleReady(s, pid, EpShips.shipMp).length) return { type: 'epFight', pid };

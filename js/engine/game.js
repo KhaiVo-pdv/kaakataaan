@@ -2985,6 +2985,25 @@ H.epLair = (s, a) => {
   s.fx.push({ kind: 'epLair', pid: a.pid, hex: h });
   log(s, msg('🪖 @{p} desembarca una tripulación en una guarida pirata ({n}/3).', { p: a.pid, n: s.explorers.lairs[h].crews.length }), a.pid);
 };
+H.epCatch = (s, a) => {
+  // Fish for Catan: an empty ship next to a shoal with a haul takes it (fills the hold; no movement cost)
+  const ship = epShipOf(s, a);
+  const spot = s.explorers.hauls ? EpFish.catchSpot(s, ship) : null;
+  if (spot === null) fail('Este barco no puede pescar aquí: tiene que estar vacío junto a un banco con pescado.');
+  delete s.explorers.hauls[spot];
+  ship.cargo.push('fish');
+  s.fx.push({ kind: 'epCatch', pid: a.pid, hex: spot });
+  log(s, msg('🐟 @{p} carga un banco de peces.', { p: a.pid }), a.pid);
+};
+H.epDeliver = (s, a) => {
+  // Fish for Catan: a ship with fish at a harbor of the Council of Catan delivers it (+1 on the fish track)
+  const ship = epShipOf(s, a);
+  if (!s.explorers.hauls || !EpFish.canDeliver(s, ship)) fail('Lleva el pescado a un muelle del Consejo de Catán.');
+  ship.cargo.splice(ship.cargo.indexOf('fish'), 1);
+  EpMissions.advance(s, 'fish', a.pid, 1);
+  s.fx.push({ kind: 'epDeliver', pid: a.pid });
+  log(s, msg('🐟 @{p} entrega pescado al Consejo de Catán.', { p: a.pid }), a.pid);
+};
 H.epFishRoll = (s, a) => {
   // Fish for Catan: once per turn while sailing, roll a die to put a fish haul on the matching shoal.
   // Not in the middle of a ship's move: the ship under way stops (as when you switch ships).
@@ -3005,7 +3024,7 @@ H.epLoad = (s, a) => {
   if (a.what === 'crew') {
     // a crew waiting in the basin of your harbor (or left at a captured lair) boards (no movement cost)
     const h = EpScenarios.epFlag(s, 'crews') ? EpCrews.crewLoadable(s, ship) : null;
-    const lair = h === null && ship.cargo.length < EpRules.SHIP_CAPACITY ? EpLairs.lairPickup(s, ship) : null;
+    const lair = h === null && EpRules.cargoRoom(ship) > 0 ? EpLairs.lairPickup(s, ship) : null;
     if (h === null && lair === null) fail('No hay ninguna tripulación que recoger aquí.');
     if (h === null) {
       const left = s.explorers.lairs[lair].left;

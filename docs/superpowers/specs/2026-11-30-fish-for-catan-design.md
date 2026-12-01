@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 3: Fish for Catan — thiết kế
 
-Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–2 đã xong.** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
+Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–3 đã xong.** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
 
 ## Bước 1 (bản đồ + lobby): đã làm
 - `scenarios.js`: `fishForCatan` chọn được (`ready: true`), 15 điểm, các cờ `startGold: 2`, `crews`, `lairs`, `fish`.
@@ -23,6 +23,14 @@ Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–2
 - Số không có bãi cá thì không đặt gì (giữ đúng sách, không đổ lại).
 - Bot: đổ đầu pha đi tàu khi đã có bãi cá được lật. UI: nút 🎲 Thả mẻ cá, thông báo kết quả, 2D có nhãn 🐟 trên bãi cá có mẻ cá.
 - Kiểm tra: rules 247, sim (Fish for Catan 10/10), dấu vân tay giống hệt.
+
+## Bước 3 (đánh cá + giao cá): đã làm
+- `rules.js`: `cargoRoom(ship)` trả 0 khi tàu chở cá (mẻ cá chiếm cả khoang). Mọi chỗ kiểm tra chỗ trống trên tàu đều dùng hàm này (người khai hoang, thủy thủ, đón ở hang, bot).
+- `fish.js`: `fishSupply` (6 trừ số mẻ trên bãi và trên tàu), `catchSpot`, `canDeliver`.
+- `game.js`: `epCatch` (tàu trống sát bãi có cá thì lấy cá, không tốn bước), `epDeliver` (tàu có cá chạm bến Hội đồng Catan thì giao, tiến 1 ô thanh `fish`). Cướp biển không lấy cá trên tàu.
+- Bot (cơ bản): tàu có cá chạy về Hội đồng, tàu trống đi bắt cá nếu có mẻ cá.
+- UI: nút 🐟 Bắt cá / 🐟 Giao cá, nhãn 🐟 trên tàu, thông báo khi giao cá.
+- Kiểm tra: rules 254 (có test bot thật sự giao cá), sim (Fish for Catan 10/10), dấu vân tay giống hệt.
 
 ## 1. Mục đích
 Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bản này thêm nhiệm vụ **đánh cá**, và vẫn giữ nhiệm vụ **hang cướp biển** của kịch bản 2, nên có hai thanh nhiệm vụ. Mục tiêu dài hạn: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -53,7 +61,7 @@ Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bả
 ## 6. Các bước (mỗi bước: đề xuất → Khai OK → code → test → người kiểm tra → push)
 1. Bản đồ + lobby (có Hội đồng Catan, bãi cá): ✅ đã xong.
 2. Mẻ cá (đổ xúc xắc đặt mẻ cá): ✅ đã xong.
-3. Đánh cá + giao cá
+3. Đánh cá + giao cá: ✅ đã xong.
 4. Điểm, bot, cân bằng
 5. Hình 2D/3D
 6. Luật có hình + thanh nhiệm vụ thứ hai

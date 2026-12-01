@@ -2,10 +2,10 @@
 import { shipShape, drawPirate } from './seafarers2d.js';
 import { shipPose } from './seafarersPose.js';
 
-// what a ship carries, as a short label: 👤 settler, 🪖 / 🪖×2 crews (also used by the 3D board)
+// what a ship carries, as a short label: 🐟 fish, 👤 settler, 🪖 / 🪖×2 crews (also used by the 3D board)
 export function cargoLabel(cargo) {
   const crews = cargo.filter(c => c === 'crew').length;
-  return (cargo.includes('settler') ? '👤' : '') + (crews ? '🪖' + (crews > 1 ? '×' + crews : '') : '');
+  return (cargo.includes('fish') ? '🐟' : '') + (cargo.includes('settler') ? '👤' : '') + (crews ? '🪖' + (crews > 1 ? '×' + crews : '') : '');
 }
 
 // where a ship sits: the edge's spot, the second ship on the same edge a little aside

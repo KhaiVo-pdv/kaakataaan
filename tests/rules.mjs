@@ -18,6 +18,8 @@ import * as Crews from '../js/engine/explorersPirates/crews.js';
 import * as Pirate from '../js/engine/explorersPirates/pirateShip.js';
 import * as EpMissions from '../js/engine/explorersPirates/missions.js';
 import * as EpFish from '../js/engine/explorersPirates/fish.js';
+import * as EpCrews from '../js/engine/explorersPirates/crews.js';
+import * as EpRules from '../js/engine/explorersPirates/rules.js';
 import { randInt } from '../js/engine/rng.js';
 import { epScenarioId, epFlag, EP_SCENARIOS } from '../js/engine/explorersPirates/scenarios.js';
 import { epPlayersOk } from '../js/engine/expansions.js';
@@ -4300,6 +4302,95 @@ t('E&P Pesca: solo en Pesca', () => {
   const s = lairsMain();
   act(s, { type: 'epSail', pid: 0 });
   ok(!act(s, { type: 'epFishRoll', pid: 0 }).ok);
+});
+
+// player 0's empty ship on an edge touching shoal `sh` (which gets a haul)
+function catchSetup() {
+  const s = fishShips();
+  const bd = s.board, ship = myShip(s);
+  const sh = bd.sea.find(x => x.fish && bd.edges.some(E => EpShips.sailable(bd, E.id) && [E.a, E.b].some(v => (bd.vertices[v].sea || []).includes(x.id))));
+  s.explorers.hauls[sh.id] = true;
+  ship.edge = bd.edges.find(E => EpShips.sailable(bd, E.id) && [E.a, E.b].some(v => (bd.vertices[v].sea || []).includes(sh.id))).id;
+  ship.cargo = [];
+  return { s, ship, sh };
+}
+const catchFish = (s, ship) => act(s, { type: 'epCatch', pid: ship.owner, ship: ship.id });
+const deliver = (s, ship) => act(s, { type: 'epDeliver', pid: ship.owner, ship: ship.id });
+
+t('E&P Pesca: pescar llena la bodega', () => {
+  const { s, ship, sh } = catchSetup();
+  const mp = EpShips.shipMp(s, ship);
+  ok(catchFish(s, ship).ok);
+  eq([ship.cargo, s.explorers.hauls[sh.id], EpShips.shipMp(s, ship)], [['fish'], undefined, mp]);
+  eq(EpRules.cargoRoom(ship), 0, 'bodega llena');
+  eq(EpFish.fishSupply(s), 5, '6 − 1 a bordo');
+  ok(!catchFish(s, ship).ok, 'ya lleva pescado');
+});
+
+t('E&P Pesca: solo con la bodega vacía', () => {
+  const { s, ship } = catchSetup();
+  ship.cargo = ['crew'];
+  ok(!catchFish(s, ship).ok);
+});
+
+t('E&P Pesca: entregar en el Consejo', () => {
+  const { s, ship } = catchSetup();
+  ok(catchFish(s, ship).ok);
+  ok(!deliver(s, ship).ok, 'lejos del Consejo');
+  const C = s.explorers.council;
+  ship.edge = s.board.vertices[C.harbors[0]].edges.find(e => EpShips.sailable(s.board, e));
+  const vp = G.victoryPoints(s, 0, false);
+  ok(deliver(s, ship).ok);
+  eq([ship.cargo, s.explorers.missions.fish[0], s.explorers.missionLead.fish], [[], 1, 0]);
+  eq(G.victoryPoints(s, 0, false) - vp, 2, '1 punto (1 paso) + carta del líder');
+  eq(EpFish.fishSupply(s), 6, 'vuelve a la reserva');
+});
+
+t('E&P Pesca: el barco con pescado no recoge nada', () => {
+  const { s, ship } = catchSetup();
+  ok(catchFish(s, ship).ok);
+  eq(EpCrews.crewLoadable(s, ship), null);
+  eq(Settlers.loadable(s, ship), null);
+  ok(!EpCrews.crewHome(s, 0) || !EpCrews.crewHome(s, 0).ship || EpCrews.crewHome(s, 0).ship !== ship, 'no sube tripulación');
+});
+
+t('E&P Pesca: el pirata no roba pescado de los barcos', () => {
+  const { s, ship } = catchSetup();
+  ok(catchFish(s, ship).ok);
+  ship.owner = 1;
+  const hex = [...s.board.edges[ship.edge].sea].find(id => Pirate.pirateHexes(s, 0).includes(id));
+  if (hex === undefined) return;
+  roll7(s);
+  ok(placePirate(s, hex, 1).ok);
+  eq(ship.cargo, ['fish']);
+});
+
+t('E&P Pesca: reserva de 6 cuenta los barcos', () => {
+  const s = fishShips();
+  for (const x of s.epShips) x.cargo = ['fish'];
+  const shoals = s.board.sea.filter(x => x.fish);
+  for (let i = 0; i < 6 - s.epShips.length; i++) s.explorers.hauls[shoals[i].id] = true;
+  eq(EpFish.fishSupply(s), 0);
+  const free = shoals.find(x => !s.explorers.hauls[x.id]);
+  eq(EpFish.fishSpots(s, free.num), [], 'sin reserva no aparece');
+});
+
+t('E&P Pesca: los bots pescan y entregan', () => {
+  let delivered = 0;
+  for (let n = 2; n <= 4; n++)
+    for (let seed = 1; seed <= 3; seed++) {
+      const s = G.createGame(fishConfig(c => { c.seed = seed; c.players = c.players.slice(0, n); }));
+      let guard = 0;
+      while (s.phase !== 'gameOver' && ++guard < 90000) {
+        const a = G.pendingActors(s).map(q => botAct(s, q)).find(Boolean);
+        if (!a) throw new Error('bloqueo en ' + s.phase);
+        const r = act(s, a);
+        if (!r.ok) throw new Error(`n=${n} seed=${seed} ${JSON.stringify(a)}: ${r.error}`);
+      }
+      ok(s.phase === 'gameOver', `n=${n} seed=${seed} termina`);
+      delivered += Object.values(s.explorers.missions.fish).reduce((a, b) => a + b, 0);
+    }
+  ok(delivered >= 9, 'entregas: ' + delivered);
 });
 
 
