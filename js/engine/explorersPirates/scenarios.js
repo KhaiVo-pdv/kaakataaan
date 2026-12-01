@@ -15,6 +15,7 @@ export const EP_SCENARIOS = {
   fishForCatan: {
     icon: '🐟', name: 'Pescado para Catán', vp: 15, players: [2, 4], ready: true,
     startGold: 2, crews: true, lairs: true, fish: true, // fish: shoals, hauls and the Council of Catan (fish.js)
+    missionVPCap: 4, // each mission track gives at most 4 VP (balanced by bot games, 2026-12-01)
     desc: 'Pesca en los bancos de peces y lleva el pescado al Consejo de Catán. También hay guaridas piratas. Se juega a 15 puntos.',
   },
   spicesForCatan: {

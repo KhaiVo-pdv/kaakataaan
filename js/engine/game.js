@@ -3107,6 +3107,7 @@ H.retirePlayer = (s, a) => {
   if (s.players.filter(x => !x.retired).length <= 2) fail('Tienen que quedar al menos 2 jugadores.');
   p.retired = true;
   if (s.explorers && s.explorers.pirate && s.explorers.pirate.owner === pid) s.explorers.pirate = null; // E&P: their pirate ship leaves the board
+  if (s.explorers && s.explorers.hauls) for (const x of s.epShips) if (x.owner === pid) x.cargo = x.cargo.filter(c => c !== 'fish'); // Fish for Catan: their fish go back to the supply
   // hand back to the bank, development cards leave the game
   for (const r of cardsOf(s)) {
     s.bank[r] += p.res[r];

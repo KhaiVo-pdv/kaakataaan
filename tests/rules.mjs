@@ -4402,6 +4402,25 @@ t('E&P Pesca: el bot recoge al colono antes de pescar', () => {
   ok(g && g.load && !g.fish, 'objetivo: ' + JSON.stringify(g));
 });
 
+t('E&P Pesca: tope de 4 puntos por marcador', () => {
+  const s = G.createGame(fishConfig());
+  const vp = G.victoryPoints(s, 0, false);
+  EpMissions.advance(s, 'fish', 0, 9);
+  eq(G.victoryPoints(s, 0, false) - vp, 4 + 1, 'tope 4 + carta del líder');
+  const l = G.createGame(lairsConfig());
+  const v2 = G.victoryPoints(l, 0, false);
+  EpMissions.advance(l, 'lairs', 0, 9);
+  eq(G.victoryPoints(l, 0, false) - v2, 6 + 1, 'Guaridas sin tope');
+});
+
+t('E&P Pesca: el pescado de un retirado vuelve a la reserva', () => {
+  const s = fishShips();
+  myShip(s, 2).cargo = ['fish'];
+  eq(EpFish.fishSupply(s), 5);
+  ok(act(s, { type: 'retirePlayer', pid: 2 }).ok);
+  eq(EpFish.fishSupply(s), 6);
+});
+
 
 console.log(`\n${pass} ok, ${failN} fallos`);
 process.exit(failN ? 1 : 0);
