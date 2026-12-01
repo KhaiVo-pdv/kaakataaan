@@ -1,6 +1,6 @@
 # Kaakataaan — E&P kịch bản 3: Fish for Catan — thiết kế
 
-Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1 đã xong.** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
+Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–2 đã xong.** Bản này có cả trong Project (`claude/fish-for-catan-design.md`) và trong repo (`docs/superpowers/specs/2026-11-30-fish-for-catan-design.md`).
 
 ## Bước 1 (bản đồ + lobby): đã làm
 - `scenarios.js`: `fishForCatan` chọn được (`ready: true`), 15 điểm, các cờ `startGold: 2`, `crews`, `lairs`, `fish`.
@@ -15,6 +15,14 @@ Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1 đ�
 - **Ghi chú cho bước 4 (cân bằng):**
   - Đường từ nhà cảng tới bến Hội đồng Catan lệch giữa các ghế (2 tới 5 cạnh). Phải chọn lại ghế hoặc dời Hội đồng Catan.
   - Một số trong 1–6 không có bãi cá. Cần quyết định có cho đổ lại khi ra số đó không.
+
+## Bước 2 (mẻ cá): đã làm
+- `fish.js` (mới): `fishSpots(s, n)` tìm bãi cá đã lật có số `n`, chưa có cá, không có cướp biển, và trong kho còn mẻ cá (tối đa `FISH_HAULS = 6` trên bàn). `rollForHaul(s, die)`.
+- Đầu ván đổ 1 lần, chỉ trong Fish for Catan.
+- `game.js`: hành động `epFishRoll` (đi tàu, mỗi lượt 1 lần, `s.explorers.fishRolled`). Đổ xúc xắc làm tàu đang đi dừng lại. Đặt tàu cướp biển lên bãi có mẻ cá thì mẻ cá về kho.
+- Số không có bãi cá thì không đặt gì (giữ đúng sách, không đổ lại).
+- Bot: đổ đầu pha đi tàu khi đã có bãi cá được lật. UI: nút 🎲 Thả mẻ cá, thông báo kết quả, 2D có nhãn 🐟 trên bãi cá có mẻ cá.
+- Kiểm tra: rules 247, sim (Fish for Catan 10/10), dấu vân tay giống hệt.
 
 ## 1. Mục đích
 Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bản này thêm nhiệm vụ **đánh cá**, và vẫn giữ nhiệm vụ **hang cướp biển** của kịch bản 2, nên có hai thanh nhiệm vụ. Mục tiêu dài hạn: làm xong các bản mở rộng, rồi đổi tên game và đưa lên Steam.
@@ -44,7 +52,7 @@ Kịch bản 3 trong 5 kịch bản E&P, thắng ở **15 điểm**. Kịch bả
 
 ## 6. Các bước (mỗi bước: đề xuất → Khai OK → code → test → người kiểm tra → push)
 1. Bản đồ + lobby (có Hội đồng Catan, bãi cá): ✅ đã xong.
-2. Mẻ cá (đổ xúc xắc đặt mẻ cá)
+2. Mẻ cá (đổ xúc xắc đặt mẻ cá): ✅ đã xong.
 3. Đánh cá + giao cá
 4. Điểm, bot, cân bằng
 5. Hình 2D/3D

@@ -242,6 +242,11 @@ function check(s, where) {
     if (s.explorers.lairs) for (const v in s.buildings) if (lairBlocks(s, 'vertex', +v)) errs.push(`edificio junto a una guarida: ${v}`);
     if (s.players.some(p => p.gold < 0)) errs.push('oro negativo');
     for (const h in s.explorers.lairs || {}) if (s.explorers.lairs[h].crews.length > 3) errs.push(`guarida con más de 3: ${h}`);
+    if (s.explorers.hauls) {
+      const H = Object.keys(s.explorers.hauls).map(Number);
+      if (H.length > 6) errs.push('más de 6 bancos de peces');
+      for (const id of H) if (!s.board.sea[id] || !s.board.sea[id].fish || (s.explorers.pirate && s.explorers.pirate.hex === id)) errs.push(`banco de peces inválido ${id}`);
+    }
     if (s.explorers.pirate) {
       const P = s.explorers.pirate, t = s.board.sea[P.hex];
       if (!t || (t.fog && !t.revealed)) errs.push(`pirata en casilla inválida ${P.hex}`);

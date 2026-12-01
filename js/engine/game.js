@@ -15,6 +15,7 @@ import * as EpLairs from './explorersPirates/lairs.js';
 import * as EpCrews from './explorersPirates/crews.js';
 import * as EpPirate from './explorersPirates/pirateShip.js';
 import * as EpMissions from './explorersPirates/missions.js';
+import * as EpFish from './explorersPirates/fish.js';
 import { TB_SCENARIOS } from './tradersBarbarians/scenarios.js';
 import * as Fish from './tradersBarbarians/fishermen.js';
 import * as Rivers from './tradersBarbarians/rivers.js';
@@ -2943,6 +2944,7 @@ H.epPlacePirate = (s, a) => {
   if (s.config.modes.fog && victims.length && !victims.includes(victim)) victim = pick(s.rng, victims); // fog: you may not see who is there
   if (victims.length && !victims.includes(victim)) fail('Elige a quién robar.');
   s.explorers.pirate = { owner: a.pid, hex: a.hex };
+  if (s.explorers.hauls && s.explorers.hauls[a.hex]) { delete s.explorers.hauls[a.hex]; log(s, msg('🐟 El barco pirata espanta el banco de peces.')); } // Fish for Catan
   s.fx.push({ kind: 'pirate', pid: a.pid, hex: a.hex });
   log(s, msg('🏴‍☠️ @{p} pone su barco pirata.', { p: a.pid }), a.pid);
   if (victims.length) {
@@ -2982,6 +2984,21 @@ H.epLair = (s, a) => {
   s.explorers.lairs[h].crews.push(a.pid);
   s.fx.push({ kind: 'epLair', pid: a.pid, hex: h });
   log(s, msg('🪖 @{p} desembarca una tripulación en una guarida pirata ({n}/3).', { p: a.pid, n: s.explorers.lairs[h].crews.length }), a.pid);
+};
+H.epFishRoll = (s, a) => {
+  // Fish for Catan: once per turn while sailing, roll a die to put a fish haul on the matching shoal.
+  // Not in the middle of a ship's move: the ship under way stops (as when you switch ships).
+  if (!s.explorers || !s.explorers.hauls) fail('Acción desconocida.');
+  if (s.phase !== 'epMove') fail('Primero pasa a mover los barcos.');
+  if (a.pid !== s.current) fail('No es tu turno.');
+  if (s.explorers.fishRolled === s.turn) fail('Ya has tirado por el pescado este turno.');
+  s.explorers.fishRolled = s.turn;
+  const prev = s.epShips.find(x => x.id === s.explorers.activeShip);
+  if (prev) { EpShips.shipMp(s, prev); prev.mpLeft = 0; prev.stopped = true; s.explorers.activeShip = null; }
+  const die = 1 + randInt(s.rng, 6);
+  const spot = EpFish.rollForHaul(s, die);
+  s.fx.push({ kind: 'epFishRoll', pid: a.pid, die, spot });
+  log(s, spot === null ? msg('🎲 @{p} tira {d} para el pescado: no sale ningún banco.', { p: a.pid, d: die }) : msg('🎲 @{p} tira {d}: 🐟 un banco de peces aparece.', { p: a.pid, d: die }), a.pid);
 };
 H.epLoad = (s, a) => {
   const ship = epShipOf(s, a);

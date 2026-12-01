@@ -17,6 +17,8 @@ import * as EpLairs from '../js/engine/explorersPirates/lairs.js';
 import * as Crews from '../js/engine/explorersPirates/crews.js';
 import * as Pirate from '../js/engine/explorersPirates/pirateShip.js';
 import * as EpMissions from '../js/engine/explorersPirates/missions.js';
+import * as EpFish from '../js/engine/explorersPirates/fish.js';
+import { randInt } from '../js/engine/rng.js';
 import { epScenarioId, epFlag, EP_SCENARIOS } from '../js/engine/explorersPirates/scenarios.js';
 import { epPlayersOk } from '../js/engine/expansions.js';
 import * as EpShips from '../js/engine/explorersPirates/ships.js';
@@ -4225,6 +4227,79 @@ t('E&P Tierra a la vista y Guaridas: sin Consejo ni bancos', () => {
     eq(s.explorers.council, undefined);
     ok(!s.board.sea.some(x => x.fish || x.council));
   }
+});
+
+// a Fish for Catan game in player 0's ship phase with every shoal turned over
+function fishShips() {
+  const s = G.createGame(fishConfig());
+  s.phase = 'main'; s.current = 0;
+  for (const x of s.board.sea) if (x.fog) x.revealed = true;
+  act(s, { type: 'epSail', pid: 0 });
+  return s;
+}
+// the fish die is 1 + randInt(s.rng, 6): pick an rng state that rolls d
+const fishRoll = (s, d) => {
+  let k = 1;
+  while (1 + randInt({ s: k }, 6) !== d) k++;
+  s.rng.s = k;
+  return act(s, { type: 'epFishRoll', pid: 0 });
+};
+
+t('E&P Pesca: tirar para poner un banco', () => {
+  const s = fishShips();
+  const shoal = s.board.sea.find(x => x.fish);
+  eq(EpFish.fishSpots(s, shoal.num), [shoal.id]);
+  ok(fishRoll(s, shoal.num).ok);
+  eq(s.explorers.hauls, { [shoal.id]: true });
+  const r = fishRoll(s, shoal.num);
+  ok(!r.ok && /turno/.test(r.error), 'una vez por turno: ' + r.error);
+});
+
+t('E&P Pesca: número sin banco, banco ocupado o con pirata', () => {
+  const s = fishShips();
+  const used = s.board.sea.filter(x => x.fish).map(x => x.num);
+  const missing = [1, 2, 3, 4, 5, 6].find(n => !used.includes(n));
+  ok(fishRoll(s, missing).ok);
+  eq(s.explorers.hauls, {}, 'nada');
+  const shoal = s.board.sea.find(x => x.fish);
+  s.explorers.hauls[shoal.id] = true;
+  eq(EpFish.fishSpots(s, shoal.num), [], 'ya tiene banco');
+  delete s.explorers.hauls[shoal.id];
+  s.explorers.pirate = { owner: 1, hex: shoal.id };
+  eq(EpFish.fishSpots(s, shoal.num), [], 'con pirata');
+  ok(!EpFish.fishSpots(s, shoal.num).length);
+});
+
+t('E&P Pesca: como mucho 6 bancos', () => {
+  const s = fishShips();
+  const shoal = s.board.sea.find(x => x.fish);
+  for (let i = 0; i < 6; i++) s.explorers.hauls['x' + i] = true;
+  eq(EpFish.fishSpots(s, shoal.num), [], 'no quedan');
+});
+
+t('E&P Pesca: tirar detiene el barco en marcha', () => {
+  const s = fishShips();
+  const ship = myShip(s);
+  const step = [...EpShips.reachable(s, ship)].find(([e, c]) => c === 1 && !EpShips.discoveryEdge(s, e))?.[0];
+  ok(sailTo(s, ship, step).ok);
+  ok(EpShips.shipMp(s, ship) > 0);
+  ok(fishRoll(s, 1).ok);
+  eq(EpShips.shipMp(s, ship), 0, 'parado');
+});
+
+t('E&P Pesca: el pirata se lleva el banco', () => {
+  const s = fishShips();
+  const shoal = Pirate.pirateHexes(s, 0).map(id => s.board.sea[id]).find(x => x.fish);
+  s.explorers.hauls[shoal.id] = true;
+  roll7(s);
+  ok(placePirate(s, shoal.id, Pirate.pirateVictims(s, 0, shoal.id)[0]).ok);
+  eq(s.explorers.hauls[shoal.id], undefined);
+});
+
+t('E&P Pesca: solo en Pesca', () => {
+  const s = lairsMain();
+  act(s, { type: 'epSail', pid: 0 });
+  ok(!act(s, { type: 'epFishRoll', pid: 0 }).ok);
 });
 
 

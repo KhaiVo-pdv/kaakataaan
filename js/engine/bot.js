@@ -771,6 +771,8 @@ function epMoveAction(s, pid) {
   }
   // a rival pirate next to a ship that hasn't moved: try to drive it off (once per turn)
   if (s.explorers.pirate && s.explorers.fought !== s.turn && EpPirate.battleReady(s, pid, EpShips.shipMp).length) return { type: 'epFight', pid };
+  // Fish for Catan: roll for a fish haul first (rolling stops a ship under way), once a shoal is known
+  if (s.explorers.hauls && s.explorers.fishRolled !== s.turn && s.explorers.activeShip == null && s.board.sea.some(t => t.fish && t.revealed)) return { type: 'epFishRoll', pid };
   // the pirate's toll: 0 free, 1 gold, null can't (no gold)
   const toll = (ship, e) => {
     const t = s.explorers.pirate ? EpPirate.moveToll(s, ship, e, EpShips.shipMp(s, ship)) : 0;

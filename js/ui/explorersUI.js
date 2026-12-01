@@ -123,6 +123,7 @@ export function epDescribe(a) {
   if (a.type === 'epPlacePirate') return t('🏴‍☠️ Pon tu barco pirata donde robe al líder.');
   if (a.type === 'epFight') return t('⚔️ Intenta echar al pirata.');
   if (a.type === 'epLair') return t('🏴‍☠️ Desembarca una tripulación en la guarida.');
+  if (a.type === 'epFishRoll') return t('🎲 Tira por pescado.');
   if (a.type === 'epLoad') return t('👤 Recoge el colono que espera en tu puerto.');
   if (a.type === 'epFound') return t('🏠 Funda un poblado con el colono.');
   if (a.type === 'epBoost') return t('🐑 Paga 1 lana: el barco navega 2 aristas más.');
@@ -148,6 +149,10 @@ export function epMoveBar(st, v, ui, { h, dispatch, canAfford, rerender }) {
     class: 'btn' + (ui.epFound ? ' active' : ''), 'data-testid': 'ep-found',
     onclick: () => { ui.epFound = !ui.epFound; rerender(); },
   }, t('🏠 Fundar poblado')));
+  if (st.explorers.hauls && st.explorers.fishRolled !== st.turn) out.push(h('button', {
+    class: 'btn', 'data-testid': 'ep-fish-roll', title: t('Tira un dado: si sale el número de un banco descubierto (sin pescado ni pirata), aparece pescado allí. Detiene el barco en marcha.'),
+    onclick: () => dispatch({ type: 'epFishRoll', pid: v }),
+  }, t('🎲 Tirar por pescado')));
   if (st.explorers.pirate && st.explorers.pirate.owner !== v && st.explorers.fought !== st.turn && Pirate.battleReady(st, v, Ships.shipMp).length) out.push(h('button', {
     class: 'btn', 'data-testid': 'ep-fight', title: t('Tira un dado por cada barco tuyo junto al pirata que no se haya movido: con un 6 lo echas.'),
     onclick: () => dispatch({ type: 'epFight', pid: v }),
@@ -170,6 +175,10 @@ export function epBanner(st, v) {
 
 // discoveries: a toast for the player who found them
 export function epFx(st, f, v, { toast }) {
+  if (f.kind === 'epFishRoll') {
+    toast(`🎲 ${f.die} — ${f.spot === null ? t('sin pescado') : t('🐟 ¡pescado en un banco!')}`, f.spot === null ? 'info' : 'good', 2200);
+    return true;
+  }
   if (f.kind === 'epCapture') {
     toast(f.hero !== null ? t('🏴‍☠️ ¡Guarida conquistada! Héroe: {name}', { name: st.players[f.hero].name }) : t('🏴‍☠️ ¡Guarida conquistada!'), f.order.includes(v) ? 'good' : 'info', 3200);
     return true;

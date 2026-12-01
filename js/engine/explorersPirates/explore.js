@@ -1,5 +1,7 @@
 import { DISCOVER_SEA_GOLD, DISCOVER_GOLD_FIELD } from './rules.js';
 import { addLair } from './lairs.js';
+import { rollForHaul } from './fish.js';
+import { randInt } from '../rng.js';
 import { EP_SCENARIOS, epFlag } from './scenarios.js';
 
 // Explorers & Pirates: the unexplored areas. Their hexes start face down and are turned
@@ -24,6 +26,7 @@ export function initExplorers(s) {
     const harbors = corners.sort((a, b) => s.board.vertices[a].x - s.board.vertices[b].x || a - b).slice(0, 2);
     s.explorers.council = { hex: C.id, harbors };
     s.explorers.hauls = {}; // shoal sea id -> true while a fish haul lies there
+    rollForHaul(s, 1 + randInt(s.rng, 6)); // the opening roll (usually no shoal is discovered yet)
   }
   if (epFlag(s, 'crews')) {
     s.explorers.basins = {}; // harbor vertex -> crews waiting there (crews.js)

@@ -64,6 +64,11 @@ export function drawEpShips(S, U, st, prevPieces) {
       g.append(S('text', { x, y: y + 26, 'font-size': 12, 'text-anchor': 'middle', class: 'ep-lair-left nopx' }, '🪖' + (L.left.length > 1 ? '×' + L.left.length : '')));
     }
   }
+  // Fish for Catan: a fish haul on a shoal
+  for (const id in (st.explorers && st.explorers.hauls) || {}) {
+    const t = st.board.sea[id];
+    if (t) g.append(S('text', { x: t.x * U, y: t.y * U + 6, 'font-size': 0.42 * U, 'text-anchor': 'middle', class: 'ep-haul nopx' }, '🐟'));
+  }
   // the pirate ship (scenarios with crews): drawn like the Seafarers pirate
   if (st.explorers && st.explorers.pirate) {
     const pg = drawPirate(S, U, { sea: st.board.sea, pirate: st.explorers.pirate.hex });
