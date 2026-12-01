@@ -28,7 +28,8 @@ Ngày 2026-11-30. Trạng thái: **Khai đã duyệt (2026-11-30). Bước 1–3
 - `rules.js`: `cargoRoom(ship)` trả 0 khi tàu chở cá (mẻ cá chiếm cả khoang). Mọi chỗ kiểm tra chỗ trống trên tàu đều dùng hàm này (người khai hoang, thủy thủ, đón ở hang, bot).
 - `fish.js`: `fishSupply` (6 trừ số mẻ trên bãi và trên tàu), `catchSpot`, `canDeliver`.
 - `game.js`: `epCatch` (tàu trống sát bãi có cá thì lấy cá, không tốn bước), `epDeliver` (tàu có cá chạm bến Hội đồng Catan thì giao, tiến 1 ô thanh `fish`). Cướp biển không lấy cá trên tàu.
-- Bot (cơ bản): tàu có cá chạy về Hội đồng, tàu trống đi bắt cá nếu có mẻ cá.
+- Bot (cơ bản): tàu có cá chạy về Hội đồng. Tàu trống đón người khai hoang hoặc thủy thủ đang chờ trước, rồi mới đi bắt cá.
+- Ghi chú cho bước 4: thanh cá chưa có giới hạn (bot đã đạt 9 ô, tức 6 điểm + 👑). Cá trên tàu của người đã rời ván không quay lại kho.
 - UI: nút 🐟 Bắt cá / 🐟 Giao cá, nhãn 🐟 trên tàu, thông báo khi giao cá.
 - Kiểm tra: rules 254 (có test bot thật sự giao cá), sim (Fish for Catan 10/10), dấu vân tay giống hệt.
 

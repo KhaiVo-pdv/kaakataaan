@@ -706,7 +706,7 @@ function epWantsSettler(s, pid) {
   return epFoundTargets(s, pid).some(t => s.board.vertices[t.v].hexes.some(h => s.board.tiles[h].area !== 'start'));
 }
 // where a ship should go: carry a settler to land, fetch a waiting one, or explore
-function epShipGoal(s, ship) {
+export function epShipGoal(s, ship) {
   const dist = EpShips.distances(s, ship.edge);
   const nearestEdge = edges => {
     let bestE = null, bestD = Infinity;
@@ -717,16 +717,10 @@ function epShipGoal(s, ship) {
     return bestE === null ? null : { edge: bestE, dist: bestD };
   };
   const sailEdgesAt = vs => vs.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e)));
-  // Fish for Catan: fish aboard goes to the Council; an empty ship fetches a haul
+  // Fish for Catan: fish aboard goes to the Council (an empty ship fetches settlers/crews first, then a haul: below)
   if (ship.cargo.includes('fish') && s.explorers.council) {
     const g = nearestEdge(sailEdgesAt(s.explorers.council.harbors));
     if (g) return { ...g, deliver: true };
-  }
-  if (!ship.cargo.length && s.explorers.hauls && Object.keys(s.explorers.hauls).length) {
-    const shoals = Object.keys(s.explorers.hauls).map(Number);
-    const vs = s.board.vertices.map((v, i) => i).filter(i => (s.board.vertices[i].sea || []).some(id => shoals.includes(id)));
-    const g = nearestEdge(sailEdgesAt(vs));
-    if (g) return { ...g, fish: true };
   }
   if (ship.cargo.includes('settler')) {
     const targets = epFoundTargets(s, ship.owner).slice(0, 6);
@@ -752,6 +746,13 @@ function epShipGoal(s, ship) {
   if (waiting.length && EpRules.cargoRoom(ship) > 0) {
     const g = nearestEdge(waiting.flatMap(v => s.board.vertices[v].edges.filter(e => EpShips.sailable(s.board, e))));
     if (g) return { ...g, load: true };
+  }
+  // Fish for Catan: an empty ship with nobody to fetch goes for a haul
+  if (!ship.cargo.length && s.explorers.hauls && Object.keys(s.explorers.hauls).length) {
+    const shoals = Object.keys(s.explorers.hauls).map(Number);
+    const vs = s.board.vertices.map((v, i) => i).filter(i => (s.board.vertices[i].sea || []).some(id => shoals.includes(id)));
+    const g = nearestEdge(sailEdgesAt(vs));
+    if (g) return { ...g, fish: true };
   }
   return epTarget(s, ship);
 }

@@ -1,7 +1,7 @@
 // Targeted rule tests. Usage: node tests/rules.mjs
 import * as G from '../js/engine/game.js';
 import { defaultConfig, MODES } from '../js/engine/config.js';
-import { botAct } from '../js/engine/bot.js';
+import { epShipGoal, botAct } from '../js/engine/bot.js';
 import { seafarersOn, citiesKnightsOn, tradersBarbariansOn, tbScenarioOn, EXPANSIONS, normalizeExpansions, explorersPiratesOn, epScenarioOn } from '../js/engine/expansions.js';
 import { SCENARIOS } from '../js/engine/seafarers/scenarios.js';
 import * as Fish from '../js/engine/tradersBarbarians/fishermen.js';
@@ -4391,6 +4391,15 @@ t('E&P Pesca: los bots pescan y entregan', () => {
       delivered += Object.values(s.explorers.missions.fish).reduce((a, b) => a + b, 0);
     }
   ok(delivered >= 9, 'entregas: ' + delivered);
+});
+
+t('E&P Pesca: el bot recoge al colono antes de pescar', () => {
+  const { s, ship } = catchSetup();
+  const h = harborOf(s);
+  s.explorers.waiting[h] = 0;
+  // the haul sits right next to the ship; the settler waits at the harbor
+  const g = epShipGoal(s, ship);
+  ok(g && g.load && !g.fish, 'objetivo: ' + JSON.stringify(g));
 });
 
 
